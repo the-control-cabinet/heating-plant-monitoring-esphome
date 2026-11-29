@@ -184,3 +184,8 @@ The peak sensors stay in for now: they turned out to matter for something else (
 - **Burner timing checked and ruled out:** 344 burner starts in the period; only event 7 began within a second of one. Backflow up the shared discharge was also ruled out (joins several metres away and lower, no smell, no condensate).
 - **Kept separate from the heating leak:** the cylinders are mains-pressure water, topped up automatically through the pressure reducing valve, so a tundish drip never shows on the boiler gauge; a cylinder coil leak would *raise* the boiler pressure, not lower it.
 - Plumber: replace the right expansion relief valve cartridge; check the right inlet strainer / pressure reducing valve.
+
+## Addendum (29 Nov 2026): event 8
+- **Event 8: 29 Nov 12:20:49-12:44:56 (24 min)**, the first since 26 Nov. It began **17 s after the right cylinder's valve drive (IN6) switched off** at the end of an 11:27-12:20 reheat (cylinder 61 °C). The inlet was steady at **3.56 bar** (day maximum 3.57 bar: no spike). Two long draws had run during the reheat (11:43, 11:49).
+- Same signature as before: a passing seat whose drip is released by a disturbance (here the zone valve closing), at a pressure far below the valve's opening pressure. The map is now **8 events**, all on the right; the left tundish stays dry.
+- Plumber item unchanged: replace the right expansion relief valve cartridge; check the right inlet strainer / pressure reducing valve.

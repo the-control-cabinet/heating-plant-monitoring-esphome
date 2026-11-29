@@ -100,3 +100,9 @@ Existing automations kept separate: the RAMSES gateway down/restart/reconnect al
 1. The short-cycling message shows **n/a** for flow and return when they're unavailable. Twice it fired during a control-room connection drop and printed 0.0 °C ([doc 19](19-control-room-esp-api-drops.md)).
 2. "Zone calling but not warming" gets a **longer allowance for underfloor zones**, sized from their optimum start lead times. A UFH zone pre-heating for an evening period looks like a failure at first.
 3. "Calling: radiators" becomes **"radiators or left cylinder"** whenever IN5 (left valve) is on, because the radiator relay is the upstairs boiler relay ([doc 16 §12](16-boiler-states-short-cycling-and-v3.md#12-short-cycling-23-26-nov-where-the-short-burns-come-from)).
+
+## Changes 29 Nov 2026
+- **21:30 digest:** new lines for the outside temperature (Netatmo now and 24 h mean), the latest Octopus gas day, the nightly leak tracker and gas per degree-day ([doc 20](20-gas-use-vs-weather-and-condensing.md)).
+- **New package [`plant_trends.yaml`](../config/homeassistant/packages/plant_trends.yaml):** nightly leak tracker (pressure the first time the return falls below 26 °C), outside temperature 24 h mean and daily mean history, gas per degree-day.
+- **Removed:** the `boiler_pressure_peak` package (its relief-valve question is answered: [doc 04](04-pressure-and-leak-diagnosis.md#addendum-28-29-nov-2026-the-relief-valve-ruled-out-two-nights-at-12-bar-what-the-data-rules-out)).
+- **Recorder:** four alert-only sensors excluded from history (15-min pressure median, 24 h pressure change, 15-min flow maximum, uncorrected water flow).

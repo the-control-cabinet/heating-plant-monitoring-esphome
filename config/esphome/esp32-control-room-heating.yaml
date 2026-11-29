@@ -1,3 +1,19 @@
+# 29 Nov 2026 (one change + a passive recorder): CUT THE TRAFFIC TO HA so the board rides out short stalls.
+#   Finding (29 Nov): every drop is a 5-9 s stall of this board's stream to HA, after which only 2-3 queued
+#   values arrive and the session closes. This board sent ~7 messages/s (current, 3 pin voltages,
+#   electrical state at 1 s; 3 fast pressures at 2 s; heartbeat 1 s); the other boards a fraction of that
+#   and they never drop. HA's own 10-11 s freezes every ~10 min (Android TV/ADB integration) were a
+#   separate problem (ADB disabled 29 Nov 13:15: those gaps stopped, the drops did not).
+#   Changes (traffic only; all logic unchanged, entity names and IDs kept for HA):
+#     - Boiler Current and the 3 pin voltages: internal at 1 s (the logic still uses 1 s), HA gets a
+#       10 s / 5 s average copy under the same name
+#     - Boiler Electrical State: sent only when it changes (was every 1 s)
+#     - the 3 "(fast)" pressures: internal (not used in HA; the 1-min main sensors are unchanged)
+#     - heartbeat KEPT for now: it is the stall detector for judging this build
+#   ≈7 -> ≈1.7 messages/s. Recorder (passive): the board's own newest WARN+ log line and newest api/wifi/
+#   socket log line are kept and shown in HA ("Control Room Last Warning" / "Last Network Log"), so the
+#   next drop's reason survives the reconnect.
+#   Judge: drops vs ~0.5-2/h since 27 Nov. To undo: the today-26nov file.
 # 27 Nov 2026 DIAGNOSTIC TEST (one change, flagged): the API-drop lead. After the 24 Nov peak sensors went on,
 #   API drops fell from ~2.3/h to ~0.4-0.56/h. Two possible reasons: steady traffic to HA, or the 20 ms ADC
 #   sampling keeping the main loop busy. This build REMOVES both peak sensors (and the allow_other_uses lines)
@@ -107,6 +123,20 @@ logger:
   hardware_uart: UART0
   deassert_rts_dtr: true
   level: INFO
+  # 29 Nov DIAGNOSTIC (passive): keep the newest warning and the newest api/wifi/socket line
+  on_message:
+    level: INFO
+    then:
+      - lambda: |-
+          std::string t = tag;
+          std::string m = t + ": " + message;
+          if (m.size() > 200) m.resize(200);
+          if (level <= ESPHOME_LOG_LEVEL_WARN) {
+            id(diag_last_warn) = m;
+          }
+          if (t.rfind("api", 0) == 0 || t.rfind("wifi", 0) == 0 || t.rfind("socket", 0) == 0) {
+            id(diag_last_net) = m;
+          }
  
 api:
   encryption:
@@ -146,6 +176,15 @@ globals:
     type: int
     restore_value: false
     initial_value: '0'
+  # 29 Nov DIAGNOSTIC: newest warning / network log lines (see logger on_message)
+  - id: diag_last_warn
+    type: std::string
+    restore_value: false
+    initial_value: '"none since boot"'
+  - id: diag_last_net
+    type: std::string
+    restore_value: false
+    initial_value: '"none since boot"'
   # --- Boiler state v3 (see the text_sensor notes) ---
   - id: b3_lit
     type: bool
@@ -501,8 +540,8 @@ sensor:
  
   - platform: ct_clamp
     sensor: boiler_adc
-    name: "Boiler Current"
     id: boiler_current
+    internal: true    # 29 Nov: 1 s for the logic only; HA gets the 5 s copy below
     sample_duration: 1000ms
     update_interval: 1s
     accuracy_decimals: 2
@@ -513,6 +552,13 @@ sensor:
   # Current bands seen on the two videos (17 Nov 2026): standby ~0 A (0.08-0.12 A at times);
   #   pump only, burner off: 0.30-0.36 A; burning at low fire: 0.14-0.24 A (the pump slows);
   #   mid fire: 0.28-0.40 A; full fire: 0.57-0.60 A; fan pre-purge at light-off: 0.42-0.47 A for ~10 s.
+  # 29 Nov: HA copy, 5 s average (was 1 s)
+  - platform: copy
+    source_id: boiler_current
+    name: "Boiler Current"
+    filters:
+      - throttle_average: 5s
+
   - platform: copy
     source_id: boiler_current
     id: boiler_current_smooth
@@ -531,8 +577,7 @@ sensor:
   - platform: adc
     pin: GPIO6
     id: boiler_system_pressure_raw
-    name: "Boiler Pressure Pin Voltage"
-    entity_category: diagnostic
+    internal: true    # 29 Nov: 1 s for the logic only; HA gets the 10 s copy below
     unit_of_measurement: "V"
     accuracy_decimals: 3
     attenuation: 12db
@@ -548,6 +593,16 @@ sensor:
       - sliding_window_moving_average:
           window_size: 5
           send_every: 1
+
+  # 29 Nov: HA copy of the pin voltage, 10 s average (was 1 s); the alerts use this entity
+  - platform: copy
+    source_id: boiler_system_pressure_raw
+    name: "Boiler Pressure Pin Voltage"
+    entity_category: diagnostic
+    unit_of_measurement: "V"
+    accuracy_decimals: 3
+    filters:
+      - throttle_average: 10s
  
   - platform: template
     name: "Boiler Pressure Sensor Voltage"
@@ -564,7 +619,7 @@ sensor:
   - platform: template
     name: "Boiler System Pressure (fast)"
     id: boiler_system_pressure_fast
-    entity_category: diagnostic
+    internal: true    # 29 Nov: not used in HA; feeds the 1-min main sensor
     unit_of_measurement: "bar"
     accuracy_decimals: 2
     update_interval: 2s
@@ -613,8 +668,7 @@ sensor:
   - platform: adc
     pin: GPIO1
     id: inlet_left_pin_v
-    name: "Inlet (Left) Pressure Pin Voltage"
-    entity_category: diagnostic
+    internal: true    # 29 Nov: 1 s for the logic only; HA gets the 10 s copy below
     unit_of_measurement: "V"
     accuracy_decimals: 3
     attenuation: 12db
@@ -627,6 +681,16 @@ sensor:
       - sliding_window_moving_average:
           window_size: 5
           send_every: 1
+
+  # 29 Nov: HA copy of the pin voltage, 10 s average (was 1 s); the alerts use this entity
+  - platform: copy
+    source_id: inlet_left_pin_v
+    name: "Inlet (Left) Pressure Pin Voltage"
+    entity_category: diagnostic
+    unit_of_measurement: "V"
+    accuracy_decimals: 3
+    filters:
+      - throttle_average: 10s
  
   - platform: template
     name: "Inlet (Left) Sensor Voltage Normalised"
@@ -642,7 +706,7 @@ sensor:
   - platform: template
     name: "Cylinder Left Inlet Pressure (fast)"
     id: inlet_left_pressure_fast
-    entity_category: diagnostic
+    internal: true    # 29 Nov: not used in HA; feeds the 1-min main sensor
     unit_of_measurement: "bar"
     accuracy_decimals: 2
     update_interval: 2s
@@ -669,8 +733,7 @@ sensor:
   - platform: adc
     pin: GPIO2
     id: inlet_right_pin_v
-    name: "Inlet (Right) Pressure Pin Voltage"
-    entity_category: diagnostic
+    internal: true    # 29 Nov: 1 s for the logic only; HA gets the 10 s copy below
     unit_of_measurement: "V"
     accuracy_decimals: 3
     attenuation: 12db
@@ -683,6 +746,16 @@ sensor:
       - sliding_window_moving_average:
           window_size: 5
           send_every: 1
+
+  # 29 Nov: HA copy of the pin voltage, 10 s average (was 1 s); the alerts use this entity
+  - platform: copy
+    source_id: inlet_right_pin_v
+    name: "Inlet (Right) Pressure Pin Voltage"
+    entity_category: diagnostic
+    unit_of_measurement: "V"
+    accuracy_decimals: 3
+    filters:
+      - throttle_average: 10s
  
   - platform: template
     name: "Inlet (Right) Sensor Voltage Normalised"
@@ -698,7 +771,7 @@ sensor:
   - platform: template
     name: "Cylinder Right Inlet Pressure (fast)"
     id: inlet_right_pressure_fast
-    entity_category: diagnostic
+    internal: true    # 29 Nov: not used in HA; feeds the 1-min main sensor
     unit_of_measurement: "bar"
     accuracy_decimals: 2
     update_interval: 2s
@@ -796,6 +869,29 @@ sensor:
     lambda: 'return (float) id(b3_failed_total);'
  
 text_sensor:
+  # --- 29 Nov DIAGNOSTIC: newest warning and newest api/wifi/socket log line (see logger) ---
+  - platform: template
+    name: "Control Room Last Warning"
+    entity_category: diagnostic
+    update_interval: 15s
+    lambda: 'return id(diag_last_warn);'
+    filters:
+      - lambda: |-
+          static std::string last;
+          if (x == last) return {};
+          last = x;
+          return x;
+  - platform: template
+    name: "Control Room Last Network Log"
+    entity_category: diagnostic
+    update_interval: 15s
+    lambda: 'return id(diag_last_net);'
+    filters:
+      - lambda: |-
+          static std::string last;
+          if (x == last) return {};
+          last = x;
+          return x;
   # --- 23 Nov DIAGNOSTIC: which access point the board is on ---
   - platform: wifi_info
     bssid:
@@ -838,6 +934,13 @@ text_sensor:
     name: "Boiler Electrical State"
     id: boiler_electrical_state
     update_interval: 1s
+    # 29 Nov: send to HA only when the state changes (was every 1 s)
+    filters:
+      - lambda: |-
+          static std::string last;
+          if (x == last) return {};
+          last = x;
+          return x;
     lambda: |-
       if (!id(boiler_current_smooth).has_state())
         return {"Unknown"};

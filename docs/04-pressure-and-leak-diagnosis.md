@@ -162,3 +162,36 @@ Pressure falls overnight from the leak and from the water cooling. Reading the p
 1. Copper tip check; 3 nights at ~1.3 bar.
 2. If the tip stays dry: **UFH isolation test** in a daytime lull (close the manifold's flow and return ball valves ~4 h; a pressure **step down when reopened** = the leak is in the UFH; no step = elsewhere).
 3. Plumber: the relief valve and the parts under the cover.
+
+## Addendum (28-29 Nov 2026): the relief valve ruled out, two nights at ~1.2 bar, what the data rules out
+
+### Two tissue tests, both dry
+- **Boiler pressure relief valve discharge:** a tissue sat inside the plastic pipe just below the copper tip from **27 Nov 14:55 to 29 Nov 11:50 (~45 h)**, through heating cycles at up to ~1.4 bar. **Dry.** The relief valve is not the leak.
+- **UFH manifold and pump group:** tissue at the top-left joint and kitchen roll at floor level from 27 Nov ~14:00 to 29 Nov ~13:18 (~47 h). **Dry.**
+
+### Nights at ~1.2 bar (after the 27 Nov top-up)
+| Night | Pressure at a return of 26.5 °C | at 25.5 °C |
+|---|---|---|
+| 28 Nov | ~1.239 bar | ~1.229 bar |
+| 29 Nov | 1.174 bar | 1.165 bar |
+
+**Loss ~0.06 bar/day at ~1.2 bar**, the same as the long-run mean at 0.9-1.1 bar. The earlier hint that it ran faster at higher pressure doesn't hold: the loss is **not pressure-sensitive**, which also argues against a relief-valve seat (a seat weeps more as pressure approaches its setting).
+
+### What the data rules out
+- **Cylinder coils:** the hot water side runs at 2.4-3.5 bar, above the heating's ~1.2 bar. A coil leak would push water *into* the heating and **raise** its pressure.
+- **Filling loop passing:** would also raise the pressure.
+- **The relief valve:** tissue test above, and the steady rate.
+
+### Where it can still be
+| Zone | How it gets checked |
+|---|---|
+| UFH pipework in the screed | **Isolation test**: close the manifold's flow and return ball valves for ≥5 h in a window with no UFH call (09:30-15:30), then reopen; a step down of ~0.01-0.015 bar at reopening means the UFH. 2 h is too short: it would lose ~0.005 bar, inside the sensor's noise. |
+| Radiators and their fittings | Tissue round with the heating on (bleed valves, blanking plugs, tails, glands, lockshields) |
+| Inside the boiler | Plumber with the cover off: the boiler's automatic air vent (a classic slow loss whose drips evaporate on hot parts), pump and heat exchanger seals |
+
+A steady weep of this size fits a joint, a gland or an automatic air vent.
+
+### Nightly leak tracker (from 29 Nov)
+[`config/homeassistant/packages/plant_trends.yaml`](../config/homeassistant/packages/plant_trends.yaml) records the boiler pressure **the first time the return falls below 26 °C each night** (boiler off), keeps 30 nights and works out the loss per day. The same water temperature every night means the difference is the leak, without a manual read of the history. The 21:30 digest reports it. If a night never cools below 26 °C (the new loft lagging keeps the pipes warmer), the mark moves to 27 °C.
+
+The `boiler_pressure_peak` package (16 Nov) was built to test the relief-valve theory and was removed on 29 Nov; the urgent >2.5 bar alert stays in the alerts package.

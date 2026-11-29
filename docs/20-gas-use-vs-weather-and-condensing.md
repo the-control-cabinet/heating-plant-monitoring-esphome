@@ -1,0 +1,33 @@
+# 20 Gas use against the weather, and condensing (from 29 Nov 2026)
+
+**Why:** the tuning so far (towel rail open load 22 Nov, pump 100 % 25 Nov, flow 65 °C 28 Nov, loft lagging 29 Nov) was judged on burns and room temperatures. The payoff measure is **gas per degree-day**.
+
+## Method
+- **Gas:** the Octopus Energy integration's imported statistics (`octopus_energy:gas_…_previous_accumulative_consumption_kwh`), daily deltas from Home Assistant's long-term statistics with a read-only `sqlite3` query. The entity of the same name holds no daily history; the integration's own imported statistic does.
+- **Outside temperature:** the Netatmo outdoor module's long-term mean (stored in °F, converted).
+- **Degree-days:** 15.5 °C base.
+
+## A conversion error found on the way
+The integration's **calorific value was set to 76.6 MJ/m³**; UK gas is ~39-40 and the latest bill shows **40.1** (formula on the bill: m³ × 1.02264 × CV ÷ 3.6). Every gas kWh in Home Assistant was **~1.91× too high** (e.g. 0.388 m³ shown as 8.443 kWh). Checked against the bill's meter readings for 18 Oct-1 Nov: the corrected figures agree to within a missing day. Fixed 29 Nov 19:19 (applies to new data only; older figures below are corrected by × 40.1/76.6).
+
+## Baseline (27 Oct-21 Nov, corrected)
+**Gas ≈ 11.9 kWh per degree-day + 20 kWh/day** (the fixed part ≈ hot water and standing losses). Day-to-day scatter: standard deviation 17 kWh.
+
+| Period | Gas/day (corrected) | Degree-days | kWh per degree-day | vs baseline |
+|---|---|---|---|---|
+| 1-21 Nov | 127 | 9.1 | 14.0 | −1 kWh/day |
+| 22-25 Nov (towel rail) | 180 | 13.2 | 13.6 | +3 kWh/day |
+| 26-28 Nov (pump 100 %) | 161 | 12.0 | 13.5 | −1 kWh/day |
+| 28 Nov (flow 65 °C most of the day) | 135 | 11.2 | 12.1 | −18 (one day) |
+
+**No change measurable yet**, as expected: these changes targeted short cycling and comfort; a few percent needs ~2 weeks to show through the scatter. Re-run ~13 Dec. Data: [data/gas-degree-days-2026-10-16_11-28.csv](../data/gas-degree-days-2026-10-16_11-28.csv).
+
+## Condensing share
+Share of burner time with the return below 55 °C (pipe sensor, so relative): 24 Nov 55 %, 26 Nov 59 %, 27 Nov 66 %, 28 Nov 65 %, 29 Nov 68 %. Details in [doc 16 §13](16-boiler-states-short-cycling-and-v3.md#13-verdicts-27-29-nov-pump-at-100--kept-flow-at-65-c-kept).
+
+## Live tracking
+[`plant_trends.yaml`](../config/homeassistant/packages/plant_trends.yaml) keeps each day's outside mean (45 days) and works out **gas per degree-day** for the integration's latest gas day (its `last_reset`); the 21:30 digest reports it.
+
+## Lessons
+- **Check unit conversions against a bill** before trusting an energy dashboard.
+- **Imported statistics can differ from the entity of the same name.** Query the statistic the integration actually writes.

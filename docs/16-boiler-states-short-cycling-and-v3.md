@@ -142,3 +142,17 @@ Both flashed (18 Nov ~22:00, 19 Nov 10:24). The 18 Nov fix was confirmed the nex
 **Pump minimum speed trial (from 25 Nov 21:03).** The installer setting was changed from P7 (70 %, the default) to P1 (100 %). There's no read-back of the old value, but the first morning answers it: the flow-return gap during long burns fell from 15-17 °C to 12-15 °C, so the pump is now moving more water and the setting was on 70 % before. Starts per hour and short burns are being compared over the following days at similar outside temperatures. Revert: select P7.
 
 **Next:** the flow temperature test (the CH knob also sets the cylinder reheat flow on this system boiler, so the cylinders must still reach 60 °C), then the automatic bypass (plumber), then Home Assistant control.
+
+## 13. Verdicts, 27-29 Nov: pump at 100 % kept, flow at 65 °C kept
+
+**Pump minimum speed P1 (100 %): kept.** On a radiators-only afternoon (27 Nov 13:03-14:48) each radiator call got **one burn**: 36.5 min (one relight), 14.3, 9.7 and 6.9 min. The same hour on 24 Nov (P7) gave 9 burns a median of 4 min. 27-28 Nov: 35 burns, median 6.9 min, 3 under 3 min. The downside is small: a few watts more at low demand and a slightly warmer return (smaller flow-return gap).
+
+**Flow temperature 65 °C (from 28 Nov 09:55; knob from the "e" economy mark, ~70 °C): kept.**
+- **Cylinders still reach 60 °C:** evening reheats (both together) 35.6 → 61.0 °C and 35.8 → 60.4 °C in ~70 min; morning reheats from ~54 °C in 11-16 min.
+- **Rooms:** the evening overshoot went (peaks vs setpoint, Fri → Sat): Dining 20.0 → 19.4 (sp 19.5), Hall 20.0 → 19.2 (sp 19), Family 20.7 → 19.9 (sp 20). Mornings as before.
+- **Flow peaks** on the pipe sensor fell from 68-71 °C to 65.5-68.6 °C (the clamp-on sensor reads a little above the boiler's own setpoint).
+- **Return below 55 °C** (condensing range) as a share of burner time: 24 Nov 55 %, 26 Nov 59 %, 27 Nov 66 %, 28 Nov 65 %, 29 Nov 68 %. Moving the right way, but weather and demand move it too (the pump raises the return; the lower flow lowers it). A 60 °C step can follow after a colder spell, one change at a time.
+
+**What's left: UFH-only short calls.** Near setpoint the UFH relay still runs 1-5 min every 20 min (29 Nov 14:10-15:10: four 1.2-min calls, each a 1.0-min burn). The burn is the call; no boiler setting reaches it. Binding the UFH relay as the downstairs boiler relay would give it the 5-min minimum, but was rejected: it would open the UFH valve and run the manifold pump on every right cylinder reheat. The fix is Home Assistant control with its own minimum on time.
+
+Energy view of the same changes: [doc 20](20-gas-use-vs-weather-and-condensing.md).

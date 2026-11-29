@@ -1,3 +1,5 @@
+# 29 Nov 2026: daily digest gains outside temperature (Netatmo, now + 24 h mean), the latest Octopus gas day
+#   and the nightly leak tracker (plant_trends.yaml); v2 19:00: + gas per degree-day. Reload: Automations.
 # 27 Nov 2026: (a) short-cycling alert: flow/return show "n/a" (and no heat verdict) when a sensor is unavailable,
 #   instead of 0.0 °C; the upstairs radiator BDR91 (13:258561) is the hub's BOILER RELAY and also switches for left
 #   cylinder reheats, so while the left valve (IN5) is on it reads "upstairs boiler relay (radiators and/or the
@@ -1106,3 +1108,12 @@ automation:
             {% set il = states('sensor.control_room_esp32_control_room_cylinder_left_inlet_pressure') %}
             {% set ir = states('sensor.control_room_esp32_control_room_cylinder_right_inlet_pressure') %}
             {% if is_state('input_boolean.alerts_cylinder_pressure', 'on') %}Inlets: left {{ (il | float(0) | round(2)) if is_number(il) else na }}, right {{ (ir | float(0) | round(2)) if is_number(ir) else na }} bar.{% endif %}
+            {% set ot = states('sensor.back_garden_outdoor_temp_sensor_temperature') %}
+            {% set om = states('sensor.outside_temperature_mean_24h') %}
+            {% set gy = states('sensor.octopus_energy_gas_gas_meter_mprn_previous_accumulative_consumption_kwh') %}
+            {% set np = states('sensor.boiler_pressure_nightly_26c') %}
+            {% set nl = state_attr('sensor.boiler_pressure_nightly_26c', 'loss_bar_per_day') %}
+            Outside: now {{ ot if is_number(ot) else na }} °C, 24 h mean {{ om if is_number(om) else na }} °C. Gas (latest Octopus day): {{ (gy | float(0) | round(0) | int) if is_number(gy) else na }} kWh.
+            Leak tracker: {{ np if is_number(np) else na }} bar at 26 °C return{% if is_number(nl) %} (loss {{ nl }} bar/day){% endif %}.
+            {% set gpd = states('sensor.gas_per_degree_day') %}
+            Gas per degree-day: {{ gpd if is_number(gpd) else na }} kWh{% if is_number(gpd) %} ({{ state_attr('sensor.gas_per_degree_day','gas_day') }}, {{ state_attr('sensor.gas_per_degree_day','degree_days') }} degree-days){% endif %}.

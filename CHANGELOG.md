@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.0] - 2026-11-29
+- **Doc 19, test 2 result and test 3:** the heartbeat wasn't the fix; a 1 s heartbeat showed Home Assistant freezing 10-11 s every ~10 min (Android TV/ADB integration, disabled 29 Nov) and this board's own stalls overfilling its send queue; traffic-cut build (≈7 → ≈1.7 messages/s, same logic and entity names) on trial, first result 1 drop in 3.5 h; database 6.7 → 5.6 GB. Lessons.
+- **Doc 16 §13:** pump P1 kept (one burn per radiator call); flow 65 °C kept (cylinders 60 °C, evening overshoot gone, condensing share 55 → ~67 %); UFH-only short calls left for HA control.
+- **Doc 04 addendum:** relief valve ruled out (45 h dry tissue), UFH manifold dry (47 h), two nights at ~1.2 bar (~0.06 bar/day, not pressure-sensitive), coils and filling loop ruled out, remaining zones and tests, nightly leak tracker.
+- **Doc 05 addendum:** tundish event 8 (end of a reheat, 3.56 bar steady).
+- **New doc 20:** gas per degree-day baseline from long-term statistics; the energy integration's calorific value (76.6 vs 40.1 on the bill) corrected; condensing share. Data: data/gas-degree-days-2026-10-16_11-28.csv.
+- **Doc 15 / config:** digest gains outside temperature, gas day, leak tracker, gas per degree-day; new package plant_trends.yaml; boiler_pressure_peak.yaml removed; recorder exclusions. Firmware: the 29 Nov traffic-cut build.
+
 ## [0.15.0] - 2026-11-27
 - **Doc 04 addendum:** leak rate night to night at a fixed water temperature (~0.06 bar/day, apparently faster at higher pressure), why a within-night fit fails, 27 Nov top-up/bleed, full leak round (all dry), the shared discharge to the soil stack, next steps (copper tip, 3 nights at 1.3 bar, UFH isolation test).
 - **Doc 05 addendum:** event 7 (idle, low pressure), the 7-event map, burner timing and backflow ruled out, kept separate from the heating leak.
