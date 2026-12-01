@@ -31,3 +31,29 @@ Share of burner time with the return below 55 °C (pipe sensor, so relative): 24
 ## Lessons
 - **Check unit conversions against a bill** before trusting an energy dashboard.
 - **Imported statistics can differ from the entity of the same name.** Query the statistic the integration actually writes.
+
+## Addendum (29 Nov-1 Dec 2026): longer baseline, starts per degree-day, gas vs expected
+
+**Refit over all clean days, 16 Oct-29 Nov:**
+- **11.4 kWh per degree-day + 24 kWh/day, SD 20.** This confirms the first fit (11.9 + 20).
+- **Wind:** rejected as a second factor. Adding it barely improves the fit (SD 20.2 → 19.7, correlation 0.23 with the residual). Storm days are outliers.
+- **Paired ± residuals** on consecutive days are the energy supplier's import timing, so judge weekly means.
+- **Scaling:** the calorific-value correction (×0.5235) applies only to gas days up to 27 Nov. Later days were imported after the fix.
+
+**Starts and firing from long-term statistics.** Daily counters must be read from the **23:00 hourly bucket**: the 00:00 bucket carries the previous day's final value. Comparable from 18 Nov (clamp on 2 turns):
+
+| Period | Starts per degree-day | Burn length |
+|---|---|---|
+| 18-22 Nov | 6.8 | 6-9 min |
+| 26-27 Nov (pump P1) | 3.6-3.8 | 13-14 min |
+
+- Like-for-like: −31 % at 14.5 degree-days, about −15 % at 9.
+- Firing hours per degree-day stayed flat (0.84-0.95), at ~16 kW average firing rate. Same heat, longer burns.
+
+**New sensor: gas vs expected** (`plant_trends.yaml` v5): actual gas minus (11.9 × degree-days + 20), per gas day, with the expected and actual values as attributes. It's the daily check that a change actually saved gas. The card is in `config/homeassistant/dashboards/leak-and-gas-card.yaml`.
+
+**Evaluation plan:**
+- 30 Nov and 1 Dec are excluded: the underfloor isolation test was running. 30 Nov read +30 kWh, which isn't interpreted.
+- Pump P1: done (above).
+- Flow 65 °C: judged on the first day with 12 or more degree-days.
+- Lagging: worth ~2.5-3 kWh/day, which is below daily noise. It's only visible in two-week means; first re-check 13 Dec.

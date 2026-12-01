@@ -58,3 +58,29 @@ A value that changes every second makes any gap in delivery visible, to the seco
 - **One slow integration can freeze the whole hub.** Check the hub's own warnings before blaming a device.
 - **Traffic is a cost, not a cure.** Send controllers' fast diagnostics to the hub only as averages.
 - **Retire a lead when the test refutes it**, and say so.
+
+## Verdict and tidy build (29 Nov-1 Dec 2026)
+
+**Verdict (30 Nov 13:05): fixed.**
+
+| Build | Window | Drops | Rate |
+|---|---|---|---|
+| Old build, ADB off | 13:15-15:34, 2.3 h | 5 | ~2.2/h |
+| Traffic-cut build | 21.5 h | 2 real (a third at 18:33 was a router restart, excluded) | ~0.09/h, ~96 % fewer |
+
+- None in the last 15.8 h of that window; the largest heartbeat gap was 15.8 s.
+- Two 76-79 s delivery gaps in the evening with no disconnect: Home Assistant busy with large audit queries, not the board.
+- With ADB disabled there were no periodic ~10-minute freezes, confirming the ADB integration as problem A.
+
+**Tidy build, flashed 30 Nov 17:18** (`config/esphome/esp32-control-room-heating.yaml`). The traffic-cut logic is kept and the diagnostics are retired:
+- **Removed:** the 1 s heartbeat, Wi-Fi/API counters, loop time, BSSID.
+- **Added:** `flash_chip: mxic`.
+- **New "last network log" text sensor:** keeps the newest 3 timestamped entries (ANSI codes and prefixes stripped, routine noise ignored). Entries cover API client connected/gone and Wi-Fi link connected/lost. Times come from Home Assistant, falling back to uptime.
+
+ESPHome removes the entities a build no longer provides; Home Assistant moves them to its deleted entities.
+
+**Since:**
+- 15.2 h clean overnight.
+- One API reconnect at 1 Dec 11:39:58, logged as "api.connection: Buffer full, ping queued" and then the client gone and back within 15 s. No reboot (uptime 23.3 h at 16:38).
+- One drop in ~18 h is within the fixed rate; the log now says *why* when it happens.
+- Note: "HA client" also fires when the ESPHome log viewer connects. It will be renamed "API client" at the next change.

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.17.0] - 2026-12-01
+- **Doc 19 verdict:** fixed (~96 % fewer drops); tidy build flashed 30 Nov (diagnostics retired, `flash_chip: mxic`, timestamped network log of API/Wi-Fi events); one reconnect since ("Buffer full"), logged.
+- **Doc 04 addendum:**
+  - leak tracker v4 (03:45 fallback, always corrected to 26 °C) and v6 (once-a-night guard via `recorded_at`);
+  - 12-29 Nov backfill (data/night-pressure-2026-11-12_29.csv); water per top-up and leak volume;
+  - zone correlation (Hall r 0.87) and why the circuits can't be split from data;
+  - the underfloor isolation test (result 2 Dec); MagnaClean and the gas-pipe staining ruled out; the 1 Dec sensor dropout.
+- **Doc 05 addendum:** inlet pattern; vessels idle below the manufacturer's 3.5 bar pre-charge with the supply at ~2.5; the meter blind spot; transmitters on pattress boxes; junction boxes closed and contact-checked.
+- **Doc 20 addendum:** refit 16 Oct-29 Nov (11.4 kWh/DD + 24), wind rejected, the 23:00 bucket method, starts per degree-day (6.8 → 3.6-3.8 with pump P1), gas vs expected sensor, evaluation plan.
+- **New doc 21:** eaves pipework and insulation plan. **New doc 22:** system volume (~225 L), radiator and underfloor schedule, the 8 L vessel check, inhibitor dose.
+- **Config:** control-room tidy build; plant_trends.yaml v6; new dashboards/leak-and-gas-card.yaml.
+- **Images:** summary and schedule graphics; transmitters, junction boxes and eaves photos (metadata stripped).
+
 ## [0.16.0] - 2026-11-29
 - **Doc 19, test 2 result and test 3:** the heartbeat wasn't the fix; a 1 s heartbeat showed Home Assistant freezing 10-11 s every ~10 min (Android TV/ADB integration, disabled 29 Nov) and this board's own stalls overfilling its send queue; traffic-cut build (≈7 → ≈1.7 messages/s, same logic and entity names) on trial, first result 1 drop in 3.5 h; database 6.7 → 5.6 GB. Lessons.
 - **Doc 16 §13:** pump P1 kept (one burn per radiator call); flow 65 °C kept (cylinders 60 °C, evening overshoot gone, condensing share 55 → ~67 %); UFH-only short calls left for HA control.

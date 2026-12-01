@@ -195,3 +195,47 @@ A steady weep of this size fits a joint, a gland or an automatic air vent.
 [`config/homeassistant/packages/plant_trends.yaml`](../config/homeassistant/packages/plant_trends.yaml) records the boiler pressure **the first time the return falls below 26 °C each night** (boiler off), keeps 30 nights and works out the loss per day. The same water temperature every night means the difference is the leak, without a manual read of the history. The 21:30 digest reports it. If a night never cools below 26 °C (the new loft lagging keeps the pipes warmer), the mark moves to 27 °C.
 
 The `boiler_pressure_peak` package (16 Nov) was built to test the relief-valve theory and was removed on 29 Nov; the urgent >2.5 bar alert stays in the alerts package.
+
+## Addendum (29 Nov-1 Dec 2026): a tracker that always records, the backfill, which zone, and the underfloor isolation test
+
+**Nightly tracker made robust** (`config/homeassistant/packages/plant_trends.yaml`):
+- **v4 (30 Nov):** on a mild night the return never fell below 26 °C before the morning start, so nothing was recorded. A 03:45 fallback now records if the burner is off, the return is below 33 °C and flow and return are within 3 °C. Every reading is corrected to 26 °C (0.0027 bar/°C, from the nights' own cooling slopes).
+- **v6 (1 Dec):** it recorded three times on 30 Nov/1 Dec (03:45, 05:11, 05:17). The once-a-night guard used `this` in a trigger condition, where it isn't available. The guard now reads the sensor's own `recorded_at` attribute (more than 12 h ago, or never).
+- **Card:** `config/homeassistant/dashboards/leak-and-gas-card.yaml` shows the last 7 nights, a 30-day statistics graph and gas vs expected.
+
+**Backfill from long-term statistics, 12-29 Nov** (`data/night-pressure-2026-11-12_29.csv`, hourly 00:00-07:00, cooling hours only):
+
+| Period | Loss at 26 °C |
+|---|---|
+| 13-17 Nov | ~0.025-0.03 bar/day |
+| From 18 Nov | ~0.055-0.07 bar/day |
+
+The step is real: the same pressure range was lost twice as fast. The loss follows heating hours, not pressure.
+
+**How much water:**
+- The two top-ups (22 Nov, 0.71 L on the meter; 27 Nov, 0.34 L) give about 2.3 L per bar above the vessel pre-charge.
+- So the leak is about **0.15-0.3 L/day**. That's small enough to evaporate off hot pipework, so look for crust or staining, not drips.
+
+**Which zone:**
+- Daily loss against each zone's demand (11 clean day-intervals): the Hall underfloor gives the strongest link (r = 0.87; firing hours 0.59, degree-days 0.61).
+- But underfloor and radiator hours rise and fall together (r 0.92-0.94), so the data alone can't name a circuit.
+- A daytime split by circuit failed: the boiler sensors only see the system's water temperature while the pump runs.
+
+**Ruled out since 29 Nov:**
+- the MagnaClean filter (dry, 1 Dec);
+- green staining on a nearby pipe: it's the gas supply, with no water source above it (old flux residue);
+- the 1 Dec pressure-sensor dropout. Disturbing the junction box gave 0 bar for ~5 min at 14:07. It doesn't touch the night window, the cold minimum or the tracker. Daytime statistics for 1 Dec are excluded.
+
+**Underfloor isolation test.** The manifold's red (mixed flow) and blue (return) valves were closed from 30 Nov 09:25 to the morning of 2 Dec. The six downstairs zones were held at 12 °C, and an automation watched for the underfloor relay.
+
+| Reading | bar @26 °C |
+|---|---|
+| Baseline, 30 Nov 02:00-03:00 | 1.139 |
+| Night 1, 1 Dec 05:17 | 1.115 (−0.024 in ~26 h, mild day, ~6.5 firing hours: inconclusive) |
+| Night 2, 2 Dec | *result to be added* |
+
+- **How to read it:** near zero means the leak is in the underfloor; about 0.02-0.03 on a mild day means the radiator side.
+- **Extended to Wednesday morning:** if the test ended at 22:00, the reopening and the overnight underfloor firing would mix the circuits into the reading.
+- **Why the reopening step can't decide it alone:** the isolated underfloor water cooled as the floors went cold, which would show a pressure step of ~0.02-0.04 bar even with no leak. The step is subtracted, not read alone.
+
+**System volume:** about 225 L in total, and the boiler's 8 L vessel is short on paper. See [doc 22](22-system-volume-and-expansion.md). That isn't the leak: the pressure never passes ~1.5 bar, and the relief valve opens at 3 bar.

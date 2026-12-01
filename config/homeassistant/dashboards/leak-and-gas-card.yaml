@@ -1,0 +1,38 @@
+# Leak tracker + gas vs expected + control room network log card (1 Dec 2026).
+# Markdown blocks use `content: |` (a literal block): `>-` folds the newlines and the table collapses.
+type: vertical-stack
+cards:
+  - type: markdown
+    title: Leak tracker and gas
+    content: |
+      **Leak tracker:** {{ states('sensor.boiler_pressure_nightly_26c') }} bar @26 °C
+      ({{ state_attr('sensor.boiler_pressure_nightly_26c','loss_bar_per_day') }} bar/day)
+      **Gas vs expected:** {{ states('sensor.gas_vs_expected') }} kWh (gas day {{ state_attr('sensor.gas_vs_expected','gas_day') }})
+
+      | Night | Time | bar @26 °C | Return °C |
+      |---|---|---|---|
+      {% for h in (state_attr('sensor.boiler_pressure_nightly_26c','history') or [])[-7:] | reverse -%}
+      | {{ h.date }} | {{ h.time }} | {{ h.bar }} | {{ h['return'] }} |
+      {% endfor %}
+  - type: statistics-graph
+    title: Nightly pressure @26 °C (30 days)
+    entities:
+      - sensor.boiler_pressure_nightly_26c
+    stat_types: [mean]
+    period: day
+    days_to_show: 30
+    chart_type: line
+    fit_y_data: true
+  - type: statistics-graph
+    title: Gas vs expected (kWh/day)
+    entities:
+      - sensor.gas_vs_expected
+    stat_types: [mean]
+    period: day
+    days_to_show: 30
+    chart_type: bar
+    fit_y_data: true
+  - type: markdown
+    title: Control room network log
+    content: |
+      {{ states('sensor.control_room_esp32_control_room_control_room_last_network_log') }}

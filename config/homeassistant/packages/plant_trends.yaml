@@ -1,4 +1,4 @@
-# plant_trends.yaml (29 Nov 2026) - trends built only from sensors already in HA
+# plant_trends.yaml (1 Dec 2026, v6) - trends built only from sensors already in HA
 #  1. Nightly leak tracker: the boiler pressure at the moment the return water first cools below
 #     26 °C overnight (same water temperature every night, so night-to-night differences are the
 #     loss, not temperature). Keeps 30 nights and works out the loss rate per day.
@@ -11,6 +11,17 @@
 # "Template entities" and "Statistics" (or restart if Statistics isn't in the list).
 # v2 29 Nov 19:00: + 3a/3b. v3 19:10: gas day from the Octopus sensor's last_reset (its day start).
 # (replace the whole file; reload Template entities).
+# v4 30 Nov 09:10: leak tracker missed the night of 29/30 Nov (mild night: the return probably never
+#   fell below 26 °C before the morning start). Now also records at 03:45 if nothing was recorded that
+#   night, and every reading is corrected to 26 °C return with the measured 0.0027 bar per °C, so all
+#   nights compare. Attributes add raw pressure and how it was recorded. Same entity, history kept.
+# v5 1 Dec: new 'Gas vs expected' sensor = latest Octopus gas day minus the baseline
+#   (11.9 kWh per degree-day + 20 kWh/day base load, refit 27 Oct-21 Nov). kWh per degree-day alone
+#   reads high on mild days because the base load is divided by few degree-days. Typical scatter
+#   about ±20 kWh/day, so only a run of days well above zero means anything.
+# v6 1 Dec 09:45: FIX - the leak tracker recorded 3 times on the night of 30 Nov/1 Dec (03:45, 05:11,
+#   05:17) because 'this' is not available in trigger conditions, so the once-per-night guard never
+#   applied. The guard now reads the sensor's own recorded_at directly. One reading per night again.
 
 sensor:
   - platform: statistics
@@ -75,15 +86,40 @@ template:
             {% set m = (state_attr('sensor.outside_temperature_daily_mean', 'history') or []) | selectattr('date', 'eq', gd) | map(attribute='mean') | list %}
             {{ (15.5 - m[0]) | round(1) if m | count > 0 else none }}
 
-  # 1. Nightly leak tracker
+  # 3c. Gas vs expected for the same Octopus gas day (baseline 11.9 kWh/DD + 20 kWh/day)
+  - sensor:
+      - name: "Gas vs expected"
+        unique_id: gas_vs_expected
+        default_entity_id: sensor.gas_vs_expected
+        unit_of_measurement: "kWh"
+        state_class: measurement
+        icon: mdi:scale-balance
+        state: >
+          {% set kwh = state_attr('sensor.gas_per_degree_day', 'gas_kwh') %}
+          {% set dd = state_attr('sensor.gas_per_degree_day', 'degree_days') %}
+          {% if is_number(kwh) and is_number(dd) %}
+            {{ (kwh | float - (11.9 * dd | float + 20)) | round(0) }}
+          {% else %}none{% endif %}
+        attributes:
+          gas_day: "{{ state_attr('sensor.gas_per_degree_day', 'gas_day') }}"
+          expected_kwh: >
+            {% set dd = state_attr('sensor.gas_per_degree_day', 'degree_days') %}
+            {{ (11.9 * dd | float + 20) | round(0) if is_number(dd) else none }}
+          actual_kwh: "{{ state_attr('sensor.gas_per_degree_day', 'gas_kwh') }}"
+
+  # 1. Nightly leak tracker (v4): pressure corrected to 26 °C return, once per night
   - triggers:
       - trigger: numeric_state
+        id: crossing
         entity_id: sensor.control_room_esp32_control_room_boiler_return_temperature
         below: 26
         for:
           minutes: 2
+      - trigger: time
+        id: fallback
+        at: "03:45:00"
     conditions:
-      # overnight only, boiler off, and only the first crossing each night
+      # overnight only, boiler off, only one reading per night
       - condition: time
         after: "23:00:00"
         before: "06:30:00"
@@ -92,8 +128,14 @@ template:
         state: "off"
       - condition: template
         value_template: >
-          {% set last = this.attributes.get('recorded_at') if this is defined and this.attributes is defined else none %}
+          {% set last = state_attr('sensor.boiler_pressure_nightly_26c', 'recorded_at') %}
           {{ last is none or (now() - as_datetime(last)).total_seconds() > 12 * 3600 }}
+      # the 03:45 fallback only on a settled system (no circulation, water below 33 °C)
+      - condition: template
+        value_template: >
+          {% set f = states('sensor.control_room_esp32_control_room_boiler_flow_temperature') | float(99) %}
+          {% set r = states('sensor.control_room_esp32_control_room_boiler_return_temperature') | float(99) %}
+          {{ trigger.id == 'crossing' or (r < 33 and (f - r) | abs < 3) }}
     sensor:
       - name: "Boiler pressure at 26 C return (nightly)"
         unique_id: boiler_pressure_nightly_26c
@@ -102,15 +144,22 @@ template:
         device_class: pressure
         state_class: measurement
         icon: mdi:water-percent-alert
-        state: "{{ states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(0) | round(3) }}"
+        state: >
+          {% set p = states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(0) %}
+          {% set r = states('sensor.control_room_esp32_control_room_boiler_return_temperature') | float(26) %}
+          {{ (p + 0.0027 * (26 - r)) | round(3) }}
         attributes:
           recorded_at: "{{ now().isoformat() }}"
+          method: "{{ 'return crossed 26 °C' if trigger.id == 'crossing' else '03:45 fallback' }}"
+          raw_pressure: "{{ states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(0) | round(3) }}"
           return_temperature: "{{ states('sensor.control_room_esp32_control_room_boiler_return_temperature') | float(0) | round(1) }}"
           outside_temperature: "{{ states('sensor.back_garden_outdoor_temp_sensor_temperature') }}"
           previous: "{{ this.state if this is defined and is_number(this.state) else none }}"
           previous_at: "{{ this.attributes.get('recorded_at') if this is defined and this.attributes is defined else none }}"
           loss_bar_per_day: >
-            {% set p_now = states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(0) %}
+            {% set p = states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(0) %}
+            {% set r = states('sensor.control_room_esp32_control_room_boiler_return_temperature') | float(26) %}
+            {% set p_now = p + 0.0027 * (26 - r) %}
             {% set prev = this.state if this is defined else none %}
             {% set prev_at = this.attributes.get('recorded_at') if this is defined and this.attributes is defined else none %}
             {% if is_number(prev) and prev_at %}
@@ -118,7 +167,9 @@ template:
               {{ ((prev | float - p_now) / days) | round(3) if days > 0.5 else none }}
             {% else %}none{% endif %}
           history: >
+            {% set p = states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(0) %}
+            {% set r = states('sensor.control_room_esp32_control_room_boiler_return_temperature') | float(26) %}
             {% set h = (this.attributes.get('history') if this is defined and this.attributes is defined else none) or [] %}
             {% set h = h + [{'date': now().strftime('%Y-%m-%d'), 'time': now().strftime('%H:%M'),
-                             'bar': states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(0) | round(3)}] %}
+                             'bar': (p + 0.0027 * (26 - r)) | round(3), 'return': r | round(1)}] %}
             {{ h[-30:] }}

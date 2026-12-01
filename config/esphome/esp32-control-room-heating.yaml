@@ -1,3 +1,13 @@
+# STAGED 5bi (built 29 Nov 2026 21:15 from the 29 Nov 15:34 flashed copy). FLASH ONLY IF the Mon 30 Nov
+#   13:15 verdict says the traffic cut fixed the drops. Final tidy, no logic changes, all heating entities kept:
+#     - REMOVED diagnostics: heartbeat (1 s), Wi-Fi/API disconnect counters, debug loop time, Wi-Fi BSSID
+#       (their entities go unavailable in HA: delete them after the flash)
+#     - flash_chip: mxic (the board's own boot warning: frees IRAM)
+#     - recorder kept, improved: colour codes stripped, "cleared Warning flag" noise ignored, the last 3
+#       entries kept, each with a time (HA time, or uptime before the first sync); Wi-Fi link lost/connected
+#       and HA API client connected/gone are written into "Last Network Log" by the board itself
+#     - power_save_mode: none kept (mains board; it was one of the 23 Nov fixes)
+#   ≈1.7 -> ≈0.7 messages/s to HA. To undo: the today-29nov file.
 # 29 Nov 2026 (one change + a passive recorder): CUT THE TRAFFIC TO HA so the board rides out short stalls.
 #   Finding (29 Nov): every drop is a 5-9 s stall of this board's stream to HA, after which only 2-3 queued
 #   values arrive and the session closes. This board sent ~7 messages/s (current, 3 pin voltages,
@@ -118,34 +128,61 @@ esp32:
   flash_size: 16MB
   framework:
     type: esp-idf
+    advanced:
+      flash_chip: mxic
  
 logger:
   hardware_uart: UART0
   deassert_rts_dtr: true
   level: INFO
-  # 29 Nov DIAGNOSTIC (passive): keep the newest warning and the newest api/wifi/socket line
+  # Recorder (kept): newest 3 warnings and newest 3 api/wifi/socket lines, each with a time
   on_message:
     level: INFO
     then:
       - lambda: |-
           std::string t = tag;
-          std::string m = t + ": " + message;
-          if (m.size() > 200) m.resize(200);
-          if (level <= ESPHOME_LOG_LEVEL_WARN) {
-            id(diag_last_warn) = m;
+          bool is_net = (t.rfind("api", 0) == 0 || t.rfind("wifi", 0) == 0 || t.rfind("socket", 0) == 0);
+          bool is_warn = (level <= ESPHOME_LOG_LEVEL_WARN);
+          if (!is_net && !is_warn) return;
+          // strip colour codes and the "[W][tag:line]: " prefix
+          std::string clean;
+          for (const char *c = message; *c; c++) {
+            if (*c == 0x1b) { while (*c && *c != 'm') c++; if (!*c) break; continue; }
+            clean += *c;
           }
-          if (t.rfind("api", 0) == 0 || t.rfind("wifi", 0) == 0 || t.rfind("socket", 0) == 0) {
-            id(diag_last_net) = m;
-          }
- 
+          size_t p = clean.find("]: ");
+          if (p != std::string::npos && p < 40) clean = clean.substr(p + 3);
+          if (clean.find("cleared Warning flag") != std::string::npos) return;
+          auto now = id(ha_time).now();
+          char ts[16];
+          if (now.is_valid()) snprintf(ts, sizeof(ts), "%02d:%02d:%02d", now.hour, now.minute, now.second);
+          else snprintf(ts, sizeof(ts), "up%lus", (unsigned long) (millis() / 1000));
+          std::string e = std::string(ts) + " " + t + ": " + clean;
+          if (e.size() > 80) e.resize(80);
+          auto push = [&](std::string &buf) {
+            std::string out = (buf == "none since boot") ? e : e + " | " + buf;
+            size_t q = 0; int n = 0;
+            while ((q = out.find(" | ", q)) != std::string::npos) { if (++n == 3) { out.resize(q); break; } q += 3; }
+            if (out.size() > 250) out.resize(250);
+            buf = out;
+          };
+          if (is_warn) push(id(diag_last_warn));
+          if (is_net) push(id(diag_last_net));
+
 api:
   encryption:
     key: !secret esp32_control_room_heating_key
   custom_services: true
   homeassistant_services: true
-  # 23 Nov DIAGNOSTIC: count HA connections closing (see the header note)
+  # Recorder: the board's own view of HA's connection
+  on_client_connected:
+    - script.execute:
+        id: diag_push_net
+        entry: "api: HA client connected"
   on_client_disconnected:
-    - lambda: 'id(diag_api_drops) += 1;'
+    - script.execute:
+        id: diag_push_net
+        entry: "api: HA client gone"
  
 ota:
   - platform: esphome
@@ -157,26 +194,28 @@ wifi:
   # 23 Nov (one change): Wi-Fi power saving off. This board has no Bluetooth, so ESPHome's default was light
   # sleep; the API kept closing with the Wi-Fi link up and the loop normal (counters 4 API / 0 Wi-Fi).
   power_save_mode: none
-  # 23 Nov DIAGNOSTIC: count Wi-Fi link losses as the board sees them
+  # Recorder: the board's own view of the Wi-Fi link
+  on_connect:
+    - script.execute:
+        id: diag_push_net
+        entry: "wifi: link connected"
   on_disconnect:
-    - lambda: 'id(diag_wifi_drops) += 1;'
+    - script.execute:
+        id: diag_push_net
+        entry: "wifi: link lost"
   ap:
     ssid: ESP32 Control Room Hotspot
     password: !secret fallback_ap_password
  
 captive_portal:
+
+# Time from HA (for the recorder's timestamps only)
+time:
+  - platform: homeassistant
+    id: ha_time
  
 globals:
-  # --- 23 Nov DIAGNOSTIC counters (remove with the rest of the diagnostic block) ---
-  - id: diag_wifi_drops
-    type: int
-    restore_value: false
-    initial_value: '0'
-  - id: diag_api_drops
-    type: int
-    restore_value: false
-    initial_value: '0'
-  # 29 Nov DIAGNOSTIC: newest warning / network log lines (see logger on_message)
+  # Recorder: newest 3 warning / network lines (see logger on_message)
   - id: diag_last_warn
     type: std::string
     restore_value: false
@@ -333,6 +372,25 @@ switch:
  
 # Auto-off for the tundish test switches (15 min); restart mode re-arms on each switch-on
 script:
+  # Recorder: push one timestamped entry into "Last Network Log" (keeps the newest 3)
+  - id: diag_push_net
+    mode: queued
+    max_runs: 5
+    parameters:
+      entry: string
+    then:
+      - lambda: |-
+          auto now = id(ha_time).now();
+          char ts[16];
+          if (now.is_valid()) snprintf(ts, sizeof(ts), "%02d:%02d:%02d", now.hour, now.minute, now.second);
+          else snprintf(ts, sizeof(ts), "up%lus", (unsigned long) (millis() / 1000));
+          std::string e = std::string(ts) + " " + entry;
+          std::string &buf = id(diag_last_net);
+          std::string out = (buf == "none since boot") ? e : e + " | " + buf;
+          size_t q = 0; int n = 0;
+          while ((q = out.find(" | ", q)) != std::string::npos) { if (++n == 3) { out.resize(q); break; } q += 3; }
+          if (out.size() > 250) out.resize(250);
+          buf = out;
   - id: tundish_test_mode_timer
     mode: restart
     then:
@@ -344,27 +402,7 @@ script:
       - delay: 15min
       - switch.turn_off: tundish_test_pulldown
  
-# 23 Nov DIAGNOSTIC: main-loop timing (a stall shows as a large max loop time)
-debug:
-  update_interval: 10s
-
 sensor:
-  # --- 23 Nov DIAGNOSTIC (remove when the connection drops are explained) ---
-  - platform: debug
-    loop_time:
-      name: "Control Room Loop Time"
-  - platform: template
-    name: "Control Room WiFi Disconnects"
-    accuracy_decimals: 0
-    state_class: total_increasing
-    update_interval: 30s
-    lambda: 'return id(diag_wifi_drops);'
-  - platform: template
-    name: "Control Room API Disconnects"
-    accuracy_decimals: 0
-    state_class: total_increasing
-    update_interval: 30s
-    lambda: 'return id(diag_api_drops);'
   # Flow / return NTCs (beta 3977): 3V3 -> 3.3k -> IO4 (flow) / IO5 (return) -> NTC -> GND
   # (swapped 10 Nov 2026 to match the off-board re-wiring: flow now GPIO4, return GPIO5)
   # (330k found fitted by mistake and replaced, 3 Nov 2026; IO4/IO5 swapped in YAML to match)
@@ -831,17 +869,6 @@ sensor:
   - platform: uptime
     name: "Control Room Uptime"
 
-  # 27 Nov DIAGNOSTIC (one change): heartbeat. Publishes a changing value every 1 s, the same message
-  # rate the two peak sensors gave (one each per 2 s), with no fast ADC sampling. Remove with the block.
-  - platform: template
-    name: "Control Room Heartbeat (diag)"
-    id: diag_heartbeat
-    entity_category: diagnostic
-    accuracy_decimals: 0
-    update_interval: 1s
-    lambda: |-
-      return (float) (millis() / 1000);
- 
   # Boiler state v3 outputs (published by the state logic)
   - platform: template
     name: "Boiler Last Burn Duration"
@@ -869,7 +896,7 @@ sensor:
     lambda: 'return (float) id(b3_failed_total);'
  
 text_sensor:
-  # --- 29 Nov DIAGNOSTIC: newest warning and newest api/wifi/socket log line (see logger) ---
+  # --- Recorder (kept): newest 3 warnings / newest 3 network lines, timestamped (see logger) ---
   - platform: template
     name: "Control Room Last Warning"
     entity_category: diagnostic
@@ -892,10 +919,6 @@ text_sensor:
           if (x == last) return {};
           last = x;
           return x;
-  # --- 23 Nov DIAGNOSTIC: which access point the board is on ---
-  - platform: wifi_info
-    bssid:
-      name: "Control Room WiFi BSSID"
   # =========================================================
   # Boiler state v3 (17 Nov 2026). Ideal Logic+ S30, SCT013-015 clamp on the permanent live.
   # Checked against two videos of the boiler display (flame symbol) with the HA history:

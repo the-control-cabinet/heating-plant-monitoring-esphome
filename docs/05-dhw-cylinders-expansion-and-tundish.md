@@ -189,3 +189,32 @@ The peak sensors stay in for now: they turned out to matter for something else (
 - **Event 8: 29 Nov 12:20:49-12:44:56 (24 min)**, the first since 26 Nov. It began **17 s after the right cylinder's valve drive (IN6) switched off** at the end of an 11:27-12:20 reheat (cylinder 61 °C). The inlet was steady at **3.56 bar** (day maximum 3.57 bar: no spike). Two long draws had run during the reheat (11:43, 11:49).
 - Same signature as before: a passing seat whose drip is released by a disturbance (here the zone valve closing), at a pressure far below the valve's opening pressure. The map is now **8 events**, all on the right; the left tundish stays dry.
 - Plumber item unchanged: replace the right expansion relief valve cartridge; check the right inlet strainer / pressure reducing valve.
+
+## Addendum (1 Dec 2026): what the inlet pressures show, and why the vessels sit idle
+
+**Two days of both inlets** (30 Nov-1 Dec):
+- after a reheat they rise to 3.5-3.8 bar, held in by the pressure reducing valve and its check valve;
+- they dip to 0.75-1.4 bar during the morning showers;
+- they settle at a ~2.3-2.6 bar floor after draws.
+
+**The left inlet's fall on 1 Dec** (3.78 → 2.5 bar, 11:30-15:00). There were no tap dips and nothing at the tundish. It looked like an outflow, but it isn't one:
+- The Centerstore manual specifies a **3.5 bar operating pressure with the 24 L vessel pre-charged to 3.5 bar** ([installation manual](https://mytub.co.uk/product_images/Center_Centerstore_Installation.pdf)). Both pressure reducing valves settle at ~2.5 bar, with the mains at ~2.9 bar.
+- **Below 3.5 bar the vessel is empty.** The circuit is then stiff, and a few millilitres move the pressure a long way.
+- The left cylinder cooling (442 → 423 L of hot water available) explains the fall. Nothing passed. The right inlet sat at 3.71 bar, just above the pre-charge, so its vessel cushioned it and it held.
+- **The water meter can't see these draws.** While a cylinder is above its pressure reducing valve's lock-up, any draw comes out of the expansion vessel, and the meter only registers once the valve reopens (15:02: ~2 L, inlet back up 2.43 → 2.64 bar).
+
+**For the plumber:** the vessels are set to the manufacturer's figure, but the supply can't reach it. Set the pre-charge to the real reducing valve set point, or confirm that set point.
+
+**Hardware, 1 Dec:**
+- Both hot water sensor transmitters are now on pattress boxes with trunking, probe leads extended (thermistor, so polarity doesn't matter) ([photo](images/hot-water-sensor-transmitters-mounted-2026-12-01.jpg), [inside](images/cs92-transmitter-opened-2026-12-01.jpg)).
+- The three pressure-sensor junction boxes are closed, wall-mounted and labelled ([boiler](images/gauge-box-boiler-2026-12-01.jpg), [left](images/gauge-box-inlet-left-2026-12-01.jpg), [right](images/gauge-box-inlet-right-2026-12-01.jpg)).
+
+**Contact check after reseating the boxes.** This method is now the standard check after any maintenance ([fleet standards](https://github.com/the-control-cabinet/esphome-fleet-standards)). It measures the variance between successive pin-voltage readings:
+
+| Sensor | Before (mV²) | After (mV²) | Note |
+|---|---|---|---|
+| Boiler | 0.85 | 0.72 | |
+| Right inlet | 0.52 | 0.33 | |
+| Left inlet | 10.4 | 17.4 | its normal jumpier character (water-draw transients) |
+
+No contact faults.
