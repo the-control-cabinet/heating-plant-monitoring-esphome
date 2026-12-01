@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0] - 2026-12-01 (batch 22)
+- **README restructured:** the short version now gives five headline results and where the project stands; the dated story moved to the new [docs/00 project journal](docs/00-project-journal.md).
+- **Corrections:** points list brought up to date (opto inputs commissioned 17 Nov, spans verified, v3 states, IN8 role, retired diagnostics); 30 points and 25 alerts used consistently; boiler current and leak method descriptions; hot water estimate v4; the relief valve finding now notes the passing seat from 22 Nov; config table (superseded proposed file, new leak and gas card); doc 04 link to the removed pressure-peak package; doc 08 alert count.
+- **Doc 09 Safety:** open safety items, including the boiler supply flex with no earth core.
+- **Privacy:** the Octopus gas entity ID carried the meter serial and MPRN; replaced with a placeholder (`gas_meter_mprn`) in the YAML and in the repository history.
+- Spelling: Centerstore (Center's cylinder range).
+
 ## [0.17.0] - 2026-12-01
 - **Doc 19 verdict:** fixed (~96 % fewer drops); tidy build flashed 30 Nov (diagnostics retired, `flash_chip: mxic`, timestamped network log of API/Wi-Fi events); one reconnect since ("Buffer full"), logged.
 - **Doc 04 addendum:**
@@ -90,7 +97,7 @@
 - New doc 12: full as-built schematic (SVG), pin table and power-up checks; new opto enclosure schematic (doc 11 §5).
 - Faults found: clamp cable screen joined to the white conductor (shorted the new bias node; screen insulated); flow/return swapped in re-wiring (YAML corrected); a meter-probe slip onto the neighbouring 1.65 V terminal.
 - Pins: boiler pressure → GPIO6, right inlet → GPIO1, left inlet GPIO2; tundish sense pins swapped to match the re-terminated plates; both inlet gauges zeroed (0.487 / 0.482 V).
-- New doc 14: cylinder stratification, a "hot water available" estimate (HA package and card), CS92 paste, Centre Store settings (3.5 bar pressure reducing valve and pre-charge, 6 bar expansion relief valve).
+- New doc 14: cylinder stratification, a "hot water available" estimate (HA package and card), CS92 paste, Centerstore settings (3.5 bar pressure reducing valve and pre-charge, 6 bar expansion relief valve).
 - NTC meter checks (IO4/5/8/9 within 0.6 °C of HA); YAML, I/O schedule, tracker and README updated; photos.
 
 ## [0.7.0] - 2026-11-06

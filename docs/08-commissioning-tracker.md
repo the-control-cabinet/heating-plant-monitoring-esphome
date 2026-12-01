@@ -18,7 +18,7 @@
 | 12 | Understairs board (UFH pump, cooker, UFH temps) | ⏳ Clamps to fit at CU; probes to place | ✅ Flashed | ⏳ | ⏳ | Floating readings seen with nothing connected; add guards (doc 10) |
 | 14 | UFH manifold pressure (proposed) | ⏳ | ⏳ | ⏳ | ⏳ | Split-system leak isolation |
 | 13 | OpenTherm node (D1 mini + DIYLESS) + PID | ⏳ D1 mini arrived, orientation proven, soldering pending; enclosure to adapt; changeover relays | ⏳ Skeleton | ⏳ | - | After the monitoring baseline |
-| 15 | Alerts package (23 automations) | - | ✅ ESP32 chip temperature added | ✅ Live 11 Nov, notifications confirmed | - | [Doc 15](15-alerts.md); boiler pressure and opto gates off until commissioned |
+| 15 | Alerts package (24 alerts + 2 helper automations + digest; the inlet floor drift alert is in its own package) | - | ✅ ESP32 chip temperature added | ✅ Live 11 Nov, notifications confirmed | - | [Doc 15](15-alerts.md); boiler pressure and opto gates off until commissioned |
 
 ## Update (16 Nov 2026)
 

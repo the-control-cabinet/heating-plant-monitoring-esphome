@@ -102,7 +102,7 @@ Pressure with 7-day history, the daily 05:00 reading, decay rate, and the boiler
 
 ## Addendum (16-18 Nov 2026): peak alert and a robust cold minimum
 
-- **Pressure peak:** new package [`boiler_pressure_peak.yaml`](../config/homeassistant/packages/boiler_pressure_peak.yaml): 24 h maximum, the day's peak recorded at 23:59:30 with 14 days of history, and one phone message a day if the pressure stays above a threshold helper (2.0 bar) for 2 minutes. Watches for the boiler pressure relief valve's lift point being approached (its discharge runs internally and can't be seen). First peaks: 1.47 bar.
+- **Pressure peak:** new package `boiler_pressure_peak.yaml` (removed 29 Nov, see below): 24 h maximum, the day's peak recorded at 23:59:30 with 14 days of history, and one phone message a day if the pressure stays above a threshold helper (2.0 bar) for 2 minutes. Watches for the boiler pressure relief valve's lift point being approached (its discharge runs internally and can't be seen). First peaks: 1.47 bar.
 - **Cold minimum, three fixes in three days.** The daily 06:00 cold minimum is the slow-leak watch, so it must reflect a cold, still system:
   1. *17 Nov:* the raw 24 h minimum picked up a single-sample dip (0.99 bar on 16 Nov at 15:31, during the GPIO6 capacitor work). Now taken from a **15-minute median**.
   2. *17 Nov evening:* a **pump start** on a cold system dips the reading by ~0.1 bar for ~14 minutes (0.98 bar at 12:05), which a 15-minute median doesn't remove. Now the median only counts **while boiler state v3 has been Off for 20 minutes** (new sensor "Boiler pressure pump off").

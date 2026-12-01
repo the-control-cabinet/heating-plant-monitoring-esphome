@@ -1110,6 +1110,7 @@ automation:
             {% if is_state('input_boolean.alerts_cylinder_pressure', 'on') %}Inlets: left {{ (il | float(0) | round(2)) if is_number(il) else na }}, right {{ (ir | float(0) | round(2)) if is_number(ir) else na }} bar.{% endif %}
             {% set ot = states('sensor.back_garden_outdoor_temp_sensor_temperature') %}
             {% set om = states('sensor.outside_temperature_mean_24h') %}
+            {# gas_meter_mprn = placeholder for the meter serial and MPRN in the real entity ID #}
             {% set gy = states('sensor.octopus_energy_gas_gas_meter_mprn_previous_accumulative_consumption_kwh') %}
             {% set np = states('sensor.boiler_pressure_nightly_26c') %}
             {% set nl = state_attr('sensor.boiler_pressure_nightly_26c', 'loss_bar_per_day') %}

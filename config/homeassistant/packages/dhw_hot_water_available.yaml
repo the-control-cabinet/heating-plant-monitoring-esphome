@@ -1,4 +1,4 @@
-# Estimated hot water available in each Centre Store 250 L cylinder (v4, 12 Nov 2026).
+# Estimated hot water available in each Centerstore 250 L cylinder (v4, 12 Nov 2026).
 # Top used = the higher of the outlet NTC and the bottom probe:
 #   - the outlet NTC sits on a pipe rising out of the cylinder, so after a draw it tracks the top
 #     well at rest (12 Nov: fell to the true ~31 C within 2 min when a cylinder emptied);

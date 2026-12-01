@@ -58,6 +58,9 @@ template:
             {{ h[-45:] }}
 
   # 3b. Gas per degree-day for the latest Octopus gas day (base 15.5 °C)
+  # The Octopus entity ID contains the gas meter serial and MPRN, so it is published as
+  # sensor.octopus_energy_gas_gas_meter_mprn_previous_accumulative_consumption_kwh:
+  # replace it with your own (Developer tools > States, search 'previous_accumulative_consumption').
   - sensor:
       - name: "Gas per degree-day"
         unique_id: gas_per_degree_day

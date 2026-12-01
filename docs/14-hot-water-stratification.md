@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md)
 
-With a strap-on NTC on each cylinder's **hot outlet** (top) and the Evohome **CS92** probe in the **lower** pocket (about a quarter of the way up), each Centre Store 250 L cylinder now has a top and a bottom temperature.
+With a strap-on NTC on each cylinder's **hot outlet** (top) and the Evohome **CS92** probe in the **lower** pocket (about a quarter of the way up), each Centerstore 250 L cylinder now has a top and a bottom temperature.
 
 ## What the two readings show
 
@@ -60,7 +60,7 @@ Yes, for these cylinders (the only usable pocket; the upper housing has none). A
 
 The pockets are larger than the probes, so the gap is air. A thin coat of paste on the probe (not packed into the pocket), pushed fully home and nudged against the wall, makes the probe follow the water more closely and quickly. The effect shows during a reheat, not at steady temperature: compare the rise against an earlier reheat.
 
-## Centre Store settings (from the installation manual)
+## Centerstore settings (from the installation manual)
 
 pressure reducing valve / operating pressure **3.5 bar** · expansion vessel pre-charge **3.5 bar** (checked with the water side de-pressurised; 24 L for the 250 L) · expansion relief valve **6 bar** · T&P **90 °C / 10 bar**. Intermittent discharge from the expansion valve during reheats = vessel charge below 3.5 bar (the fault behind the tundish drips).
 
