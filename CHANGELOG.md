@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.19.0] - 2026-12-02 (batch 23)
+- **Leak verdict:** the underfloor isolation test (30 Nov-2 Dec) stopped the loss, so the leak is on the underfloor side. Doc 04 addendum: the result, what the test clears and doesn't (zone valve, underfloor primary, pump group, manifold and loops), the reopening with no contraction drop (PE-X lesson), dark flow meter glasses, and the Hall loop test plan. README, findings table and project journal updated. Doc 20: 30 Nov-2 Dec excluded from gas judging.
+- `.gitattributes`: YAML counted in the language bar, OpenSCAD marked vendored.
+
 ## [0.18.0] - 2026-12-01 (batch 22)
 - **README restructured:** the short version now gives five headline results and where the project stands; the dated story moved to the new [docs/00 project journal](docs/00-project-journal.md).
 - **Corrections:** points list brought up to date (opto inputs commissioned 17 Nov, spans verified, v3 states, IN8 role, retired diagnostics); 30 points and 25 alerts used consistently; boiler current and leak method descriptions; hot water estimate v4; the relief valve finding now notes the passing seat from 22 Nov; config table (superseded proposed file, new leak and gas card); doc 04 link to the removed pressure-peak package; doc 08 alert count.

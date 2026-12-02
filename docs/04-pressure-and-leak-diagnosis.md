@@ -232,10 +232,38 @@ The step is real: the same pressure range was lost twice as fast. The loss follo
 |---|---|
 | Baseline, 30 Nov 02:00-03:00 | 1.139 |
 | Night 1, 1 Dec 05:17 | 1.115 (−0.024 in ~26 h, mild day, ~6.5 firing hours: inconclusive) |
-| Night 2, 2 Dec | *result to be added* |
+| Night 2, 2 Dec 03:45 | 1.117 (−0.002 to +0.002 over the first full isolated day, ~5 firing hours) |
 
 - **How to read it:** near zero means the leak is in the underfloor; about 0.02-0.03 on a mild day means the radiator side.
 - **Extended to Wednesday morning:** if the test ended at 22:00, the reopening and the overnight underfloor firing would mix the circuits into the reading.
 - **Why the reopening step can't decide it alone:** the isolated underfloor water cooled as the floors went cold, which would show a pressure step of ~0.02-0.04 bar even with no leak. The step is subtracted, not read alone.
 
 **System volume:** about 225 L in total, and the boiler's 8 L vessel is short on paper. See [doc 22](22-system-volume-and-expansion.md). That isn't the leak: the pressure never passes ~1.5 bar, and the relief valve opens at 3 bar.
+
+
+## Addendum (2 Dec 2026): isolation verdict, the leak is on the underfloor side
+
+**Result.** The tracker read 1.117 bar at 26 °C on 2 Dec (raw 1.123 at a 28.2 °C return, 10.7 °C outside), against 1.115-1.119 on 1 Dec. Over the first full day with the underfloor shut off, the change was −0.002 to +0.002 bar. A radiator-side leak would have shown ~0.025-0.035 on a day like that, and the normal rate is 0.05-0.07 bar/day. **With the underfloor isolated the loss stopped (at least 10× lower), so the leak is on the underfloor side.** The cold minimum agreed (1.11 at 27.7 °C, the same as the day before at 27.0 °C).
+
+**What the test clears and what it doesn't.** It clears only what was hot and flowing during the test without any loss. The underfloor relay never called while the valves were shut, so everything on the underfloor side was cold and still:
+
+| Cleared (hot during the test, no loss) | Not cleared (cold and still during the test) |
+|---|---|
+| Boiler and its internals | Underfloor zone valve in the control room: body, and the spindle seal under the actuator head |
+| Shared primary up to the zone valve | Underfloor flow and return pipes from the zone valve to the pump group, all joints including hidden ones |
+| Radiator circuits, including the eaves | Pump group: pump unions, blending valve, gauge and air vent, copper joints |
+| Cylinder coils | Manifold: flow meters, air vents, fill/drain valves, loop unions, actuator inserts, and the loops in the screed |
+
+A leak that only needs pressure would have carried on in the isolated section (it stayed pressurised). So whatever is leaking there needs heat or flow, which matches the loss following heating hours.
+
+**Reopening (2 Dec 09:10-09:14).** The blue (return) valve was opened first, then the red (mixed flow). The pressure dipped only ~0.004 bar (1.3025 → 1.2985) and recovered. A drop of 0.1-0.2 bar had been expected from the isolated water cooling. It didn't happen because **PE-X pipe shrinks with temperature about as much as the water does** (volumetric ~4.5 × 10⁻⁴/K against water's ~3.5 × 10⁻⁴/K), so the cold section kept close to system pressure. **Lesson: a plastic-pipe section doesn't show a contraction drop when it's reopened**, and the reopening step is no evidence either way.
+
+**Annotated manifold:** markers 1-14 on the manifold and pump group, plus the zone valve and underfloor primary run off the photo (kept with the plumber brief, not published).
+
+**Flow meter sight glasses are dark** and can't be read. That suggests dirty system water (sludge or magnetite), so the meters are no use for balancing until the system is cleaned or they're replaced. The Hall loop's closure is therefore checked by feel.
+
+**Next: Hall loop test (from 3 Dec).** The Hall/W.C. loop is the 6th port and has the strongest link to the loss (r = 0.87).
+- Wednesday 2 Dec is the control night, with the underfloor fully in.
+- Thursday morning, during a Hall call: mark the Hall flow meter's red collar with a pen dot and turn it clockwise to the stop, counting the turns. After 15-20 minutes, check by feel that the 6th return pipe stays cool. Then set a permanent 12 °C Hall override.
+- Read Thursday and Friday nights against Wednesday. If the loss stops, it's the Hall loop or its unions, and the plumber pressure-tests it. If it carries on, it's the zone valve, the underfloor primary, the pump group or another loop.
+- Meanwhile, while the floor is warm: tissue checks at the zone valve, the underfloor primary joints, the manifold air vents and fill/drain valves, the actuator inserts and the pump group.

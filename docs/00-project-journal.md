@@ -2,7 +2,9 @@
 
 The dated story of the build, newest first, moved here from the README on 1 Dec 2026 so the README can show the current state. Each entry links to the document that holds the detail. Release-by-release changes are in the [CHANGELOG](../CHANGELOG.md).
 
-**Latest (29 Nov-1 Dec):** **control-room drops fixed**: the traffic-cut build cut them ~96 % (2 real drops in 21.5 h, then a clean night); a tidy build with diagnostics retired and a timestamped **network log** that says why when a drop happens ([doc 19](19-control-room-esp-api-drops.md#verdict-and-tidy-build-29-nov-1-dec-2026)). **Leak:**
+**Latest (2 Dec):** **leak placed on the underfloor side**: with the manifold's flow and return valves shut for two nights the loss stopped (−0.002 to +0.002 bar over a full day vs 0.05-0.07); reopening showed no contraction drop (PE-X shrinks with the water); Hall loop test next ([doc 04](04-pressure-and-leak-diagnosis.md#addendum-2-dec-2026-isolation-verdict-the-leak-is-on-the-underfloor-side)).
+
+**Earlier (29 Nov-1 Dec):** **control-room drops fixed**: the traffic-cut build cut them ~96 % (2 real drops in 21.5 h, then a clean night); a tidy build with diagnostics retired and a timestamped **network log** that says why when a drop happens ([doc 19](19-control-room-esp-api-drops.md#verdict-and-tidy-build-29-nov-1-dec-2026)). **Leak:**
 - the nightly tracker now always records (03:45 fallback, temperature-corrected, once a night);
 - a 12-29 Nov backfill shows the loss doubled from 18 Nov and follows heating hours (~0.15-0.3 L/day);
 - the Hall underfloor shows the strongest link;
@@ -24,4 +26,4 @@ The dated story of the build, newest first, moved here from the README on 1 Dec 
 
 **Before that (12-16 Nov):** boiler gauge commissioned on GPIO6; inlet spans verified (tyre gauge, left gain 1.028); left inlet noise cured with 10 µF at the ADC pin; hot water estimate v4; the clamp's boiler states found **wrong at low fire** (flow temperature is the burner signal: v3 designed, [doc 16](16-boiler-states-short-cycling-and-v3.md)); inlet height offset, the vessel pre-charge question and an overnight floor-trend alert ([doc 17](17-cylinder-inlets-height-offset-tests-and-trend.md)); weekly 60 °C check moved to the hubs' own probes (both hubs now 60 °C).
 
-**In progress:** the junction box tidy (Stage 1b, hot water relays onto pattress boxes, earth bar); slow-leak location (isolation test result 2 Dec, then the Hall loop or radiator groups; boiler internals: plumber); external expansion vessel (plumber); the right cylinder's expansion relief valve and right inlet group (plumber, G3); automatic bypass (plumber); UFH manifold NTCs; gas per degree-day re-check ~13 Dec.
+**In progress:** the junction box tidy (Stage 1b, hot water relays onto pattress boxes, earth bar); slow-leak location (underfloor side confirmed 2 Dec; Hall loop test from 3 Dec; boiler internals: plumber); external expansion vessel (plumber); the right cylinder's expansion relief valve and right inlet group (plumber, G3); automatic bypass (plumber); UFH manifold NTCs; gas per degree-day re-check ~13 Dec.

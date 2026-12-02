@@ -53,7 +53,7 @@ Share of burner time with the return below 55 °C (pipe sensor, so relative): 24
 **New sensor: gas vs expected** (`plant_trends.yaml` v5): actual gas minus (11.9 × degree-days + 20), per gas day, with the expected and actual values as attributes. It's the daily check that a change actually saved gas. The card is in `config/homeassistant/dashboards/leak-and-gas-card.yaml`.
 
 **Evaluation plan:**
-- 30 Nov and 1 Dec are excluded: the underfloor isolation test was running. 30 Nov read +30 kWh, which isn't interpreted.
+- 30 Nov to 2 Dec are excluded: the underfloor isolation test was running (the floors cooled, then reheated after reopening). 30 Nov read +30 kWh, which isn't interpreted. Judging resumes from 3 Dec.
 - Pump P1: done (above).
 - Flow 65 °C: judged on the first day with 12 or more degree-days.
 - Lagging: worth ~2.5-3 kWh/day, which is below daily noise. It's only visible in two-week means; first re-check 13 Dec.

@@ -1,0 +1,3 @@
+# Language bar: count the ESPHome and Home Assistant YAML; the gauge-box OpenSCAD source is a drawing, not the project's code
+*.yaml linguist-detectable=true
+*.scad linguist-vendored=true
