@@ -15,7 +15,7 @@
 | 9 | Tundish sensors (×2) | ✅ Re-terminated 10 Nov · ⏳ holder drainage | ✅ Wet + running | ✅ Wet alert | ✅ Dry gates 0.30 / 0.37 V · ✅ water test, naming confirmed (11 Nov) | No wet events with the new vessels |
 | 10 | High-limit cut-out wiring check | ✅ Verified 29 Oct 2026 | - | - | - | In series with both valve motors |
 | 11 | Slow-leak diagnosis | ⏳ Baseline ≈0.035 bar/day; starts when the boiler gauge is live | - | ✅ 24 h decay alert (gated) | - | Doc 04 plan; condensate pipe, boiler pressure relief valve discharge, ceilings |
-| 12 | Understairs board (UFH pump, cooker, UFH temps) | ⏳ Clamps to fit at CU; probes to place | ✅ Flashed | ⏳ | ⏳ | Floating readings seen with nothing connected; add guards (doc 10) |
+| 12 | Understairs board (UFH pump, cooker, UFH temps) | ⏳ 4 Dec: manifold NTCs, pump clamp in the HCC80R, USB-C power · cooker clamp at the CU (electrician) · primary flow NTC ordered | ✅ Rebuilt 3 Dec: guards, debug removed, GPIO6/7 pre-wired | ⏳ | ⏳ | Floating readings seen with nothing connected; guards now in the firmware (doc 10) |
 | 14 | UFH manifold pressure (proposed) | ⏳ | ⏳ | ⏳ | ⏳ | Split-system leak isolation |
 | 13 | OpenTherm node (D1 mini + DIYLESS) + PID | ⏳ D1 mini arrived, orientation proven, soldering pending; enclosure to adapt; changeover relays | ⏳ Skeleton | ⏳ | - | After the monitoring baseline |
 | 15 | Alerts package (24 alerts + 2 helper automations + digest; the inlet floor drift alert is in its own package) | - | ✅ ESP32 chip temperature added | ✅ Live 11 Nov, notifications confirmed | - | [Doc 15](15-alerts.md); boiler pressure and opto gates off until commissioned |

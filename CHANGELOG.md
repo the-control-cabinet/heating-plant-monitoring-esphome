@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.20.0] - 2026-12-03 (batch 26)
+- **Understairs firmware rebuilt** from the live file for commissioning on 4 Dec: NTC open/short guards, clamp noise floors, "UFH Manifold Flow Too Hot" plausibility sensor, delta filters, debug removed, primary flow/return pre-wired on GPIO6/7.
+- **Doc 10:** pump clamp moved to the pump's live core in the HCC80R (the pump shares a circuit at the consumer unit); cooker clamp at the CU by the electrician; primary flow probe added, primary return dropped as redundant (return-pipe loss = manifold return − boiler return); probe order (B3977, C3 curve); commissioning steps.
+- **Doc 08:** understairs row updated. **Doc 20:** lagging part 2 and the tape on fittings logged as change points. README and journal updated.
+
 ## [0.19.1] - 2026-12-03 (batch 24)
 - Doc 04 addendum: control night 0.044 bar/day (off/on confirms the underfloor side); Hall loop test started on the actuator alone (flow meter collar is a sleeve, not a valve); how it will be read; lesson on what a flow meter is. README status and journal updated.
 

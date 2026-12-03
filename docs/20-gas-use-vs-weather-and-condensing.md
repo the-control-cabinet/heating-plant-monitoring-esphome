@@ -57,3 +57,4 @@ Share of burner time with the return below 55 °C (pipe sensor, so relative): 24
 - Pump P1: done (above).
 - Flow 65 °C: judged on the first day with 12 or more degree-days.
 - Lagging: worth ~2.5-3 kWh/day, which is below daily noise. It's only visible in two-week means; first re-check 13 Dec.
+- **Lagging part 2 (3 Dec):** the middle-floor radiator flow (~14:50), then foam tape (rated −50 to 150 °C) on the control-room fittings and tight spots the tube won't fit, mainly on the boiler return (~16:50). One layer of tape saves roughly half what the 13 mm tube does, but it covers only short lengths. The top-floor radiator flow is still to do (lagging ordered). Change point for the boiler return probe: check for a step or slower cool-down from 16:50. The Hall loop test (Hall held at 12 °C from 3 Dec) also lowers demand while it runs, so 3-5 Dec are read with that in mind.

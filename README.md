@@ -17,7 +17,7 @@
 > - **Board connection drops were Home Assistant freezing** for 10-11 s every ~10 min (an Android TV integration) plus this board's message rate: ~96 % fewer drops after both fixes ([doc 19](docs/19-control-room-esp-api-drops.md)).
 > - **Unvented cylinders:** a weeping relief valve caught by the tundish sensors; the expansion vessels idle below their 3.5 bar pre-charge on a ~2.5 bar supply; and **~225 L of system water against the boiler's 8 L vessel** ([doc 05](docs/05-dhw-cylinders-expansion-and-tundish.md), [doc 22](docs/22-system-volume-and-expansion.md)).
 >
-> **Where it stands (3 Dec 2026):** monitoring complete on the control-room board; leak placed on the underfloor side (confirmed off/on: 0.044 bar/day returned the night the underfloor was reopened); Hall loop test running (3-5 Dec); plumber visit planned (automatic bypass, boiler vessel, right relief valve, leak repair); then OpenTherm with a DIYLESS shield and PID logic. The dated story is in the [project journal](docs/00-project-journal.md).
+> **Where it stands (3 Dec 2026):** monitoring complete on the control-room board; leak placed on the underfloor side (confirmed off/on: 0.044 bar/day returned the night the underfloor was reopened); Hall loop test running (3-5 Dec); understairs board commissioning 4 Dec; plumber visit planned (automatic bypass, boiler vessel, right relief valve, leak repair); then OpenTherm with a DIYLESS shield and PID logic. The dated story is in the [project journal](docs/00-project-journal.md).
 
 **Portfolio position:** Field level · step A of the heating programme (measure first). Feeds optimum start (C), OpenTherm control (E), the energy dashboard, FDD and the alarm strategy. Related: [Evohome controls & RAMSES-II](https://github.com/the-control-cabinet/evohome-heating-controls-ramses-integration) · [Mains water metering](https://github.com/the-control-cabinet/mains-water-metering-modbus-rtu) · [HA integration schedule](https://github.com/the-control-cabinet/home-assistant-integration-schedule)
 
@@ -39,7 +39,7 @@
 | Tundish sensors ×2 | ✅ Commissioned, water-tested · ⚠️ **8 right-side events 22-29 Nov** (none since): expansion relief valve seat passing (plumber) ([doc 05](docs/05-dhw-cylinders-expansion-and-tundish.md#addendum-22-nov-2026-the-right-relief-valve-starts-to-weep)) |
 | Alerts | ✅ 25 alerts live ([doc 15](docs/15-alerts.md)); opto alerts on; starts/firing/failed ignitions from v3; "boiler called, flow cold" on IN1; inlet floor trend; short-cycling verdict from the data; Evohome hub faults; digest with outside temperature, gas per degree-day and the leak tracker |
 | Short cycling | ✅ Open UFH loop ruled out · ✅ upstairs radiator relay proved to be the boiler relay (26 Nov) · ✅ towel rail open (interim, until the bypass) · ✅ **pump minimum speed P1 (100 %) kept** · ✅ **flow 65 °C kept** · UFH-only short calls → HA control · automatic bypass (plumber) · boiler has no anti-cycle setting ([doc 18](docs/18-bypass-trials-open-loads.md), [doc 16 §12](docs/16-boiler-states-short-cycling-and-v3.md#12-short-cycling-23-26-nov-where-the-short-burns-come-from)) |
-| Understairs board: UFH pump + cooker clamps, UFH flow/return, (proposed) manifold pressure | ✅ Flashed · ⏳ sensors to connect |
+| Understairs board: UFH pump + cooker clamps, UFH flow/return, primary flow, (proposed) manifold pressure | ✅ Firmware rebuilt with guards (3 Dec) · ⏳ wiring and commissioning 4 Dec · cooker clamp: electrician |
 | Control-room connection | ✅ **Fixed** (~96 % fewer drops): ADB integration off + traffic-cut build · ✅ tidy build 30 Nov with a network log ([doc 19](docs/19-control-room-esp-api-drops.md#verdict-and-tidy-build-29-nov-1-dec-2026)) |
 | Energy baseline | ✅ Gas per degree-day from long-term statistics; calorific value fixed 29 Nov; **gas vs expected** daily sensor; re-check 13 Dec ([doc 20](docs/20-gas-use-vs-weather-and-condensing.md)) |
 | OpenTherm + PID | 📐 Designed in its own repo: [opentherm-boiler-control-esphome](https://github.com/the-control-cabinet/opentherm-boiler-control-esphome) · node hardware assembled |
@@ -107,7 +107,7 @@ flowchart TB
     end
     subgraph US["understairs-monitor"]
         UP["UFH pump current"]
-        UT["UFH flow/return NTCs"]
+        UT["UFH flow/return NTCs<br/>primary flow NTC"]
         CK["Cooker circuit current"]
     end
     B --> T & P & I
@@ -168,7 +168,7 @@ As built 11 Nov 2026: [doc 12](docs/12-control-room-wiring-schematic.md). CSV: [
 - **Hot water available ([docs/14](docs/14-hot-water-stratification.md)):** 0.4 × top + 0.6 × bottom, in litres at 40 °C. The top NTC lags at rest, so each cylinder detects its **own** draws from its outlet cooling and captures the top then; negative stratification is recognised as an artefact.
 - **Alerts ([docs/15](docs/15-alerts.md)):** one HA package; inputs not yet commissioned sit behind gates so they can't false-alarm; several alerts are FDD rules running live.
 - **Demand monitoring ([docs/06](docs/06-demand-monitoring-opto.md), [docs/11](docs/11-opto-board-installation.md)):** 230 V opto-isolation of the boiler switched live, the timer output and both cylinders' stat-passing points; relay states come from RAMSES-II.
-- **Understairs UFH plant ([docs/10](docs/10-understairs-ufh-and-circuits.md)):** the UFH pump and cooker clamps at the consumer unit, mixed-side flow/return ΔT, HCC80R zone demand via RAMSES-II, and a proposed manifold pressure sensor for split-system leak testing. The firmware is flashed, and a no-sensors-attached test showed floating inputs producing plausible values, a useful lesson.
+- **Understairs UFH plant ([docs/10](docs/10-understairs-ufh-and-circuits.md)):** the UFH pump clamp in the HCC80R and the cooker clamp at the consumer unit, mixed-side flow/return ΔT and primary flow, HCC80R zone demand via RAMSES-II, and a proposed manifold pressure sensor for split-system leak testing. The firmware is flashed, and a no-sensors-attached test showed floating inputs producing plausible values, a useful lesson.
 - **OpenTherm plan ([docs/07](docs/07-opentherm-and-pid-plan.md)):**
   - DIYLESS shield as the OpenTherm master, on its **own ESP8266 D1 mini node** (control kept separate from monitoring)
   - weather compensation + RAMSES-II demand trim + PID with anti-windup and minimum on/off times
@@ -181,7 +181,7 @@ As built 11 Nov 2026: [doc 12](docs/12-control-room-wiring-schematic.md). CSV: [
 |---|---|
 | [`config/esphome/esp32-control-room-heating.yaml`](config/esphome/esp32-control-room-heating.yaml) | Current control-room firmware: NTCs, pressure, clamp + state machine, opto inputs, tundishes |
 | [`config/esphome/esp32-control-room-heating-proposed.yaml`](config/esphome/esp32-control-room-heating-proposed.yaml) | Superseded design-stage file: the dividers, filters, cylinder points and opto moves it proposed are all in the current firmware. Kept for the record |
-| [`config/esphome/understairs-monitor.yaml`](config/esphome/understairs-monitor.yaml) | UFH pump and cooker clamps, UFH manifold NTCs |
+| [`config/esphome/understairs-monitor.yaml`](config/esphome/understairs-monitor.yaml) | UFH pump and cooker clamps, UFH manifold and primary NTCs, probe and clamp guards |
 | [`config/homeassistant/packages/heating_plant_alerts.yaml`](config/homeassistant/packages/heating_plant_alerts.yaml) | Alerts package: commissioning gates, derived sensors, robust cold minimum, IN1 no-heat check, short-cycling verdict, Evohome hub faults, digest ([doc 15](docs/15-alerts.md)) |
 | [`config/homeassistant/packages/dhw_hot_water_available.yaml`](config/homeassistant/packages/dhw_hot_water_available.yaml) | Hot water available v4: top used = max(outlet, bottom probe), usable 42-45 °C ramp ([doc 14](docs/14-hot-water-stratification.md)) |
 | [`config/homeassistant/packages/cylinder_inlet_head.yaml`](config/homeassistant/packages/cylinder_inlet_head.yaml) | Expected pressure at the cylinders and each side's deviation ([doc 17](docs/17-cylinder-inlets-height-offset-tests-and-trend.md)) |

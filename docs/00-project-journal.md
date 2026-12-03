@@ -2,7 +2,9 @@
 
 The dated story of the build, newest first, moved here from the README on 1 Dec 2026 so the README can show the current state. Each entry links to the document that holds the detail. Release-by-release changes are in the [CHANGELOG](../CHANGELOG.md).
 
-**Latest (3 Dec):** control night: **0.044 bar/day with the underfloor back in** (none while isolated), so off/on confirms the underfloor side; **Hall loop test running** from 09:22 on the actuator alone (the flow meter's red collar is just a sleeve, not a valve) ([doc 04](04-pressure-and-leak-diagnosis.md#addendum-3-dec-2026-control-night-confirms-it-hall-loop-test-started)).
+**Latest (3 Dec, afternoon):** **understairs firmware rebuilt** for commissioning on 4 Dec: probe and clamp guards, pump clamp moved to the HCC80R (not the consumer unit), primary flow probe added on GPIO6 and the primary return dropped as redundant ([doc 10](10-understairs-ufh-and-circuits.md#addendum-3-dec-2026-clamp-location-primary-side-probes-commissioning-plan)). **Lagging:** the middle-floor radiator flow (~14:50) and tape on the control-room fittings the tube won't fit (~16:50), logged as change points ([doc 20](20-gas-use-vs-weather-and-condensing.md)). Hot water sensor (CS92) transmitter wires pinned down. The hot water BDR91s get a test-fit on their pattress boxes at Saturday's isolation, before any blanking plate is drilled.
+
+**3 Dec (morning):** control night: **0.044 bar/day with the underfloor back in** (none while isolated), so off/on confirms the underfloor side; **Hall loop test running** from 09:22 on the actuator alone (the flow meter's red collar is just a sleeve, not a valve) ([doc 04](04-pressure-and-leak-diagnosis.md#addendum-3-dec-2026-control-night-confirms-it-hall-loop-test-started)).
 
 **2 Dec:** **leak placed on the underfloor side**: with the manifold's flow and return valves shut for two nights the loss stopped (−0.002 to +0.002 bar over a full day vs 0.05-0.07); reopening showed no contraction drop (PE-X shrinks with the water); Hall loop test next ([doc 04](04-pressure-and-leak-diagnosis.md#addendum-2-dec-2026-isolation-verdict-the-leak-is-on-the-underfloor-side)).
 
