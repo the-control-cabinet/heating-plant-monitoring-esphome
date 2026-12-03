@@ -2,7 +2,9 @@
 
 The dated story of the build, newest first, moved here from the README on 1 Dec 2026 so the README can show the current state. Each entry links to the document that holds the detail. Release-by-release changes are in the [CHANGELOG](../CHANGELOG.md).
 
-**Latest (2 Dec):** **leak placed on the underfloor side**: with the manifold's flow and return valves shut for two nights the loss stopped (−0.002 to +0.002 bar over a full day vs 0.05-0.07); reopening showed no contraction drop (PE-X shrinks with the water); Hall loop test next ([doc 04](04-pressure-and-leak-diagnosis.md#addendum-2-dec-2026-isolation-verdict-the-leak-is-on-the-underfloor-side)).
+**Latest (3 Dec):** control night: **0.044 bar/day with the underfloor back in** (none while isolated), so off/on confirms the underfloor side; **Hall loop test running** from 09:22 on the actuator alone (the flow meter's red collar is just a sleeve, not a valve) ([doc 04](04-pressure-and-leak-diagnosis.md#addendum-3-dec-2026-control-night-confirms-it-hall-loop-test-started)).
+
+**2 Dec:** **leak placed on the underfloor side**: with the manifold's flow and return valves shut for two nights the loss stopped (−0.002 to +0.002 bar over a full day vs 0.05-0.07); reopening showed no contraction drop (PE-X shrinks with the water); Hall loop test next ([doc 04](04-pressure-and-leak-diagnosis.md#addendum-2-dec-2026-isolation-verdict-the-leak-is-on-the-underfloor-side)).
 
 **Earlier (29 Nov-1 Dec):** **control-room drops fixed**: the traffic-cut build cut them ~96 % (2 real drops in 21.5 h, then a clean night); a tidy build with diagnostics retired and a timestamped **network log** that says why when a drop happens ([doc 19](19-control-room-esp-api-drops.md#verdict-and-tidy-build-29-nov-1-dec-2026)). **Leak:**
 - the nightly tracker now always records (03:45 fallback, temperature-corrected, once a night);

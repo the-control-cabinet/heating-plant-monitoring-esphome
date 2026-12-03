@@ -267,3 +267,21 @@ A leak that only needs pressure would have carried on in the isolated section (i
 - Thursday morning, during a Hall call: mark the Hall flow meter's red collar with a pen dot and turn it clockwise to the stop, counting the turns. After 15-20 minutes, check by feel that the 6th return pipe stays cool. Then set a permanent 12 °C Hall override.
 - Read Thursday and Friday nights against Wednesday. If the loss stops, it's the Hall loop or its unions, and the plumber pressure-tests it. If it carries on, it's the zone valve, the underfloor primary, the pump group or another loop.
 - Meanwhile, while the floor is warm: tissue checks at the zone valve, the underfloor primary joints, the manifold air vents and fill/drain valves, the actuator inserts and the pump group.
+
+
+## Addendum (3 Dec 2026): control night confirms it; Hall loop test started
+
+**Control night (2 to 3 Dec, all loops open).** The tracker read **1.073 bar** at 26 °C (raw 1.074 at a 26.3 °C return, so almost no correction), against 1.117 the morning before: a loss of **0.044 bar/day**, on a mild day with one long underfloor recovery run (5.1 h). The sequence is now on, off, on:
+
+| Night | Underfloor | Loss (bar/day) |
+|---|---|---|
+| to 2 Dec | isolated | −0.002 (none) |
+| to 3 Dec | open | **0.044** |
+
+The loss came back the day the underfloor was reopened, which settles that the leak is on the underfloor side. 0.044 is the baseline for the Hall test.
+
+**Hall loop test, started 3 Dec ~09:22.** The plan was to close the Hall loop at its flow meter. On this manifold the red "collar" is only a **pull-off plastic sleeve**; under it is a tight black nut that holds the meter into the manifold, not an adjuster, so it was left alone (forcing it under pressure risks a new leak). The test runs on the **actuator alone**: the Hall zone held at a permanent 12 °C, so its actuator stays shut. With the Kitchen calling, the 6th return pipe went cool while the Kitchen's stayed warm, which confirmed the Hall actuator closes. The loop is therefore cold, with no flow, but still under pressure, which is a fair test because the leak needs heat or flow.
+
+**Reading:** 4 and 5 Dec mornings against 0.044. Near zero (≤ 0.01) points to the Hall loop or its unions; still about 0.04 clears it and moves the search to the zone valve, underfloor primary, pump group or another loop. The Hall room temperature drifting down over the test is a second check that the actuator stayed shut.
+
+**Lesson:** a manifold's flow meters are not necessarily shut-off valves; check what turns before putting a tool on it. Closing one loop fully is normally done on the return side (actuator off and a manual cap), or by a plumber.

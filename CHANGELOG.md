@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.19.1] - 2026-12-03 (batch 24)
+- Doc 04 addendum: control night 0.044 bar/day (off/on confirms the underfloor side); Hall loop test started on the actuator alone (flow meter collar is a sleeve, not a valve); how it will be read; lesson on what a flow meter is. README status and journal updated.
+
 ## [0.19.0] - 2026-12-02 (batch 23)
 - **Leak verdict:** the underfloor isolation test (30 Nov-2 Dec) stopped the loss, so the leak is on the underfloor side. Doc 04 addendum: the result, what the test clears and doesn't (zone valve, underfloor primary, pump group, manifold and loops), the reopening with no contraction drop (PE-X lesson), dark flow meter glasses, and the Hall loop test plan. README, findings table and project journal updated. Doc 20: 30 Nov-2 Dec excluded from gas judging.
 - `.gitattributes`: YAML counted in the language bar, OpenSCAD marked vendored.
