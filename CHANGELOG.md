@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.20.1] - 2026-12-03 (batch 27)
+- **Doc 20 addendum:** what the November changes did (gas in m³ against a 23.5 + 11.5 kWh/DD baseline: no measurable change, +3 % ± 4 %; flow 65 °C return peaks −3 K; loft lagging; the time-weighting lesson; the midnight carry-over in "today" counters); next no-cost steps (radiator balancing, stepped towel rail trim, flow 60 °C on hold because of the cylinders).
+- **Doc 18:** next steps renumbered with balancing and the towel rail trim. Journal updated.
+
 ## [0.20.0] - 2026-12-03 (batch 26)
 - **Understairs firmware rebuilt** from the live file for commissioning on 4 Dec: NTC open/short guards, clamp noise floors, "UFH Manifold Flow Too Hot" plausibility sensor, delta filters, debug removed, primary flow/return pre-wired on GPIO6/7.
 - **Doc 10:** pump clamp moved to the pump's live core in the HCC80R (the pump shares a circuit at the consumer unit); cooker clamp at the CU by the electrician; primary flow probe added, primary return dropped as redundant (return-pipe loss = manifold return − boiler return); probe order (B3977, C3 curve); commissioning steps.

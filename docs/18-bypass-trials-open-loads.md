@@ -117,4 +117,5 @@ From 22 Nov ~17:50 the Landing radiator was back on its HR92 and the **master en
 1. **Towel rail** stays open; recheck against like return temperatures.
 2. **Pump minimum speed P1 (100 %)** running since 25 Nov 21:03 (first result in doc 16 §12).
 3. **Flow temperature test** after the pump trial (the CH knob also sets the cylinder reheat flow; cylinders must still reach 60 °C).
-4. **Automatic bypass** (plumber), then the radiator valve heads re-powered and the upstairs relay rebound as a heating zone valve; then Home Assistant / OpenTherm control.
+4. **Radiator balancing, then a stepped towel rail trim** (added 3 Dec; [doc 20](20-gas-use-vs-weather-and-condensing.md#addendum-3-dec-2026-what-the-november-changes-did)): lower the return without losing the short-cycling gains.
+5. **Automatic bypass** (plumber), then the radiator valve heads re-powered and the upstairs relay rebound as a heating zone valve; then Home Assistant / OpenTherm control.

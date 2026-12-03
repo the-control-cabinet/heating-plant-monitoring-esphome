@@ -58,3 +58,35 @@ Share of burner time with the return below 55 °C (pipe sensor, so relative): 24
 - Flow 65 °C: judged on the first day with 12 or more degree-days.
 - Lagging: worth ~2.5-3 kWh/day, which is below daily noise. It's only visible in two-week means; first re-check 13 Dec.
 - **Lagging part 2 (3 Dec):** the middle-floor radiator flow (~14:50), then foam tape (rated −50 to 150 °C) on the control-room fittings and tight spots the tube won't fit, mainly on the boiler return (~16:50). One layer of tape saves roughly half what the 13 mm tube does, but it covers only short lengths. The top-floor radiator flow is still to do (lagging ordered). Change point for the boiler return probe: check for a step or slower cool-down from 16:50. The Hall loop test (Hall held at 12 °C from 3 Dec) also lowers demand while it runs, so 3-5 Dec are read with that in mind.
+
+## Addendum (3 Dec 2026): what the November changes did
+
+**Data:** 64 days of long-term statistics (1 Oct-3 Dec). Gas is taken in **m³ × 11.39 kWh/m³** (1.02264 × 40.1 ÷ 3.6), because the kWh statistics before 28 Nov still carry the old calorific value (~1.91× high). Degree-days from the Netatmo daily mean, base 15.5 °C (its long-term statistics are stored in °F, so they're converted first).
+
+**Baseline (20 Oct-21 Nov):** gas ≈ **23.5 + 11.5 kWh per degree-day**, matching the refit above. Ordinary days scatter **±17 kWh (15 %)** around it, so a change has to save more than about 5 % to show within a week or two.
+
+| Period | Gas vs the weather baseline |
+|---|---|
+| Towel rail open (22-24 Nov) | +1 % |
+| + pump P1 (25-27 Nov) | +6 % |
+| + flow 65 °C, loft lagging (28-29 Nov) | 0 % |
+| All of 22-29 Nov | **+3 % ± 4 %: no measurable change** |
+| Underfloor isolation (30 Nov-2 Dec) | excluded (floors reheating) |
+
+**What each change did instead:**
+- **Towel rail and pump P1:** aimed at short cycling, and they worked (starts per degree-day 6.8 → 3.6-3.8, longer burns; [doc 16 §13](16-boiler-states-short-cycling-and-v3.md#13-verdicts-27-29-nov-pump-at-100--kept-flow-at-65-c-kept)).
+- **Flow 65 °C (28 Nov 09:55):** per burn, the **return peak fell from 57-59 °C to about 55 °C and the return at the end of a burn by about 3 K**; flow peaks ~70 → 66.5-67.5 °C. The time-weighted condensing share moved only modestly (55-66 % → 65-68 %). Worth roughly 1-3 % of gas: below the daily noise.
+- **Loft lagging (29 Nov):** loft minus outdoor fell from about +4 K to +2-4 K since (tentative, the isolation test overlaps): roughly 1 K less heat into the loft.
+- **Control-room lagging (3 Dec, tube plus foam tape on fittings):** judged from 4 Dec (the room ran 20-25 K above outdoor).
+- **Comfort** held throughout.
+
+**A measurement lesson:** a first per-burn pass counted sensor *readings* below 55 °C, not *time*. The return sensor reports on change, so readings bunch while the return is rising and still cool, which overstated the condensing share (~82 %). Peaks and end-of-burn values aren't affected; the share has to be time-weighted.
+
+**Data notes:** the "today" counters (starts, firing time) carry over midnight in hourly statistics, so a day's total is the last value before midnight, not the day's maximum.
+
+**Before the bypass and OpenTherm, still to do (no cost):**
+1. **Radiator balancing** for a 15-20 K flow-return drop at each radiator (lockshields; nearest the boiler first), which attacks the return peaks directly.
+2. **Towel rail trim** in steps after that, watching starts, burn length and the overrun-no-flow-path alert (F13); not below about a quarter turn until the bypass is fitted.
+3. **Flow 60 °C: on hold.** The CH knob also sets the cylinder reheat flow, so at 60 °C the cylinders can't reach their 60 °C setpoint.
+4. **Watch burns per day** at similar outdoor temperatures after the 65 °C change; re-run the per-burn analysis after each step. Two-week gas recheck: 13 Dec.
+
