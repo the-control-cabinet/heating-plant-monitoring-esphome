@@ -5,7 +5,9 @@
 #   - after a reheat with no draw since, the outlet lags, but the top can't be colder than the
 #     bottom then, so the bottom probe sets a floor (11 Nov: outlet 51 C, probe 60 C -> 60 C).
 # Usable: 0 when the top is below 42 C (nothing usable at 40 C), scaling to full at 45 C.
-# Average = 0.4 x top + 0.6 x bottom. Litres at 40 C from the cold feed helper (~14 C in Nov).
+# Average = 0.4 x top + 0.6 x bottom. Litres at 40 C from the cold feed helper, which since 4 Dec 2026 is set
+# automatically from the MEASURED mains temperature at the end of each draw of 60 s or more (cold_mains.yaml,
+# mains-water-metering-modbus-rtu); step 0.1 so the measured value isn't rounded (was 0.5).
 # Bottom: Evohome CS92 probe (~1/4 up); reports can be up to ~25 min apart while the temperature
 # is changing, and much longer at rest (it reports on change), so "stale" is flagged only after 90 min.
 # v3's per-draw capture was removed: long draws defeated it, and the floor above covers the lag.
@@ -19,7 +21,7 @@ input_number:
     name: "Cold feed temperature"
     min: 4
     max: 25
-    step: 0.5
+    step: 0.1
     initial: 14
     unit_of_measurement: "°C"
     icon: mdi:water-thermometer

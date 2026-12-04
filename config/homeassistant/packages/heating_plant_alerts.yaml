@@ -1,3 +1,9 @@
+# 4 Dec 2026: UFH manifold (understairs board, ufh_manifold.yaml) added to three messages: the short-cycling
+#   alert shows manifold flow/return and the HCC80R state when the UFH relay is calling; "zone calling but not
+#   warming" gives the manifold readings (hot manifold = that zone's actuator or loop; cold = boiler or mixing
+#   valve); the 21:30 digest gains a Hot water line (measured mains, energy stored, used and reheated today:
+#   cold_mains.yaml in mains-water-metering-modbus-rtu) and a UFH line (pump hours, duty, manifold flow max,
+#   last pumping difference, too-hot count). Reload: Automations.
 # 29 Nov 2026: daily digest gains outside temperature (Netatmo, now + 24 h mean), the latest Octopus gas day
 #   and the nightly leak tracker (plant_trends.yaml); v2 19:00: + gas per degree-day. Reload: Automations.
 # 27 Nov 2026: (a) short-cycling alert: flow/return show "n/a" (and no heat verdict) when a sensor is unavailable,
@@ -490,6 +496,7 @@ automation:
             {% elif dt < 15 %}Some heat being taken: the load is close to the boiler's minimum output.
             {% else %}Plenty of heat being taken, so not low flow: likely a warm-up or recovery, with the boiler cycling on its own limits.{% endif %}
             {% if ns.calling == ['UFH'] %}UFH only: near setpoint the UFH relay (bound as a zone valve) pulses for about 1-3 min every 20 min with no minimum on time, and each pulse fires the boiler. Known behaviour until HA/OpenTherm control (Phase 3), not a fault.{% endif %}
+            {% if is_state('binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay', 'on') %}{% set mfl = states('sensor.understairs_ufh_manifold_flow_temperature') %}{% set mrt = states('sensor.understairs_ufh_manifold_return_temperature') %}UFH manifold: flow {{ mfl if is_number(mfl) else 'n/a' }} °C, return {{ mrt if is_number(mrt) else 'n/a' }} °C, {{ states('sensor.understairs_ufh_controller_state') }}.{% endif %}
       - delay: "01:00:00"
  
   - id: plant_alert_flow_overheat
@@ -531,6 +538,11 @@ automation:
       - condition: state
         entity_id: input_boolean.alerts_boiler_pressure
         state: "on"
+      - condition: template
+        value_template: >
+          {% set pin = states('sensor.control_room_esp32_control_room_boiler_pressure_pin_voltage') | float(0) %}
+          {% set bar = states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(0) %}
+          {{ trigger.id == 'sensor' or (pin >= 0.2 and bar >= 0.2) }}
     action:
       - service: notify.mobile_app_jamess_iphone
         data:
@@ -1053,6 +1065,8 @@ automation:
             {% endfor %}
             Full demand for 2 hours, still more than 1 °C below setpoint: {{ ns.z | join(', ') }}.
             Check actuators, bindings or valves.
+            {% set mfl = states('sensor.understairs_ufh_manifold_flow_temperature') %}{% set mrt = states('sensor.understairs_ufh_manifold_return_temperature') %}{% set mdt = states('sensor.understairs_ufh_manifold_delta_t') %}For UFH zones, manifold now: flow {{ mfl if is_number(mfl) else 'n/a' }} °C, return {{ mrt if is_number(mrt) else 'n/a' }} °C, difference {{ mdt if is_number(mdt) else 'n/a' }} K, {{ states('sensor.understairs_ufh_controller_state') }}.
+            A hot manifold points at that zone's actuator or loop; a cold one at the boiler or the mixing valve.
  
   - id: plant_alert_heating_batteries
     alias: "Plant alert: Evohome device battery low"
@@ -1094,7 +1108,7 @@ automation:
             Boiler: {{ states('sensor.boiler_starts_today') if is_number(states('sensor.boiler_starts_today')) else na }} starts ({{ states('counter.boiler_failed_ignitions_today') }} failed ignitions), {{ (ft | float(0) | round(1)) if is_number(ft) else na }} h firing.
             Cylinders (top): left {{ (lt | float(0) | round(1)) if is_number(lt) else na }} °C ({{ lc if is_number(lc) else na }} %),
             right {{ (rtp | float(0) | round(1)) if is_number(rtp) else na }} °C ({{ rc if is_number(rc) else na }} %).
-            Tundish discharge events: left {{ (tl | int(0)) if is_number(tl) else na }},
+            Tundish discharge events (running total): left {{ (tl | int(0)) if is_number(tl) else na }},
             right {{ (tr | int(0)) if is_number(tr) else na }}.
             {% set sp = states('sensor.control_room_esp32_control_room_boiler_system_pressure') %}
             {% set cm = states('sensor.boiler_pressure_daily_cold_minimum') %}
@@ -1117,4 +1131,6 @@ automation:
             Outside: now {{ ot if is_number(ot) else na }} °C, 24 h mean {{ om if is_number(om) else na }} °C. Gas (latest Octopus day): {{ (gy | float(0) | round(0) | int) if is_number(gy) else na }} kWh.
             Leak tracker: {{ np if is_number(np) else na }} bar at 26 °C return{% if is_number(nl) %} (loss {{ nl }} bar/day){% endif %}.
             {% set gpd = states('sensor.gas_per_degree_day') %}
-            Gas per degree-day: {{ gpd if is_number(gpd) else na }} kWh{% if is_number(gpd) %} ({{ state_attr('sensor.gas_per_degree_day','gas_day') }}, {{ state_attr('sensor.gas_per_degree_day','degree_days') }} degree-days){% endif %}.
+            {% set gve = states('sensor.gas_vs_expected') %}Gas vs expected ({{ state_attr('sensor.gas_per_degree_day','gas_day') }}): {{ ('%+d' | format(gve | float | int)) if is_number(gve) else na }} kWh (actual {{ state_attr('sensor.gas_vs_expected','actual_kwh') }}, expected {{ state_attr('sensor.gas_vs_expected','expected_kwh') }}; {{ gpd if is_number(gpd) else na }} kWh per degree-day).
+            {% set mw = states('sensor.mains_water_temperature') %}{% set hs = states('sensor.hot_water_energy_stored') %}{% set hu = states('sensor.hot_water_energy_used_today') %}{% set hr = state_attr('sensor.hot_water_energy_used_today', 'reheated_today') %}Hot water: mains {{ mw if is_number(mw) else na }} °C; stored {{ hs if is_number(hs) else na }} kWh, used today {{ hu if is_number(hu) else na }} kWh{% if is_number(hr) %}, reheated {{ hr }} kWh{% endif %}.
+            {% set pr = states('sensor.ufh_pump_run_time_today') %}{% set pd = states('sensor.ufh_pump_duty_24h') %}{% set fx = states('sensor.ufh_manifold_flow_max_24h') %}{% set dtp = states('sensor.ufh_manifold_delta_t_while_pumping') %}{% set th = states('sensor.ufh_manifold_too_hot_events_today') | int(0) %}UFH: pump {{ (pr | float | round(1)) if is_number(pr) else na }} h today ({{ (pd | float | round(0) | int) if is_number(pd) else na }} % of 24 h), manifold flow max {{ fx if is_number(fx) else na }} °C, last pumping difference {{ dtp if is_number(dtp) else na }} K{% if th > 0 %}, TOO HOT {{ th }} times{% endif %}.

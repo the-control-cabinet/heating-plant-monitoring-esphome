@@ -218,3 +218,11 @@ The peak sensors stay in for now: they turned out to matter for something else (
 | Left inlet | 10.4 | 17.4 | its normal jumpier character (water-draw transients) |
 
 No contact faults.
+
+## Addendum (4 Dec 2026): the vessels are fine; the right tundish isn't over-pressure
+
+**Expansion vessels (every reheat 24 Nov-4 Dec, inlet pressure from 30 min before to 30 min after):**
+- Most reheats overlap the morning draws (20 L/min, inlet pulled to 0.75-1.5 bar), so a per-kelvin figure is confounded; clean ones: left +0.06 to +0.22 bar for +2-4 K, right +0.16/+0.17 bar for +10 K.
+- **Peaks after reheats: left 3.5-3.9 bar, right 3.4-3.9 bar**, all below the 4.1 bar watch level and far from the expansion relief valve's 6 bar. No sign of a flat vessel on either side.
+
+**Right tundish: 7 events in 10 days** (24 Nov 07:21, 25 Nov 07:18, 26 Nov 03:12, 26 Nov 18:13, 29 Nov 12:21, 2 Dec 17:28, 3 Dec 05:58) with the inlet at **0.78-3.67 bar**. Several fall during or at the end of right reheats or morning draws, at pressures the valve should hold easily. So it's **not over-pressure**: the right expansion relief valve's seat (or the T&P relief valve's) is passing. Left: none. Plumber: inspect and twist-test the right expansion relief valve, and the T&P relief valve if that doesn't stop it.

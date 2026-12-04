@@ -7,6 +7,10 @@
 #  3. (29 Nov, v2) Each day's outside mean kept at midnight (45 days), and gas per degree-day for the
 #     latest Octopus gas day: kWh / (15.5 °C - that day's mean outside). Needs the day's mean, so the
 #     first value appears once a recorded day matches Octopus's latest day (1-2 days).
+# v7 (3-4 Dec): 24 h outside mean is now time-weighted (average_step; 'mean' weighted each CHANGE equally,
+#   so whichever part of the day changed fastest dominated it: up to ~2 K high or 4.5 K low); gas per degree-day, gas vs expected and the
+#   leak tracker's loss rate return no value instead of the text 'none' (the log showed 'invalid sensor state').
+#   Statistics written before the fix were recomputed with tools/fix_stats_outdoor_mean.py.
 # Save as /config/packages/plant_trends.yaml, then Developer tools > YAML: reload
 # "Template entities" and "Statistics" (or restart if Statistics isn't in the list).
 # v2 29 Nov 19:00: + 3a/3b. v3 19:10: gas day from the Octopus sensor's last_reset (its day start).
@@ -28,7 +32,7 @@ sensor:
     name: "Outside temperature mean 24h"
     unique_id: outside_temperature_mean_24h
     entity_id: sensor.back_garden_outdoor_temp_sensor_temperature
-    state_characteristic: mean
+    state_characteristic: average_step   # time-weighted (was mean: change-weighted, biased; fixed 3 Dec 21:57)
     max_age:
       hours: 24
     sampling_size: 500
@@ -77,7 +81,7 @@ template:
           {% set m = h | selectattr('date', 'eq', gd) | map(attribute='mean') | list %}
           {% if is_number(kwh) and m | count > 0 and (15.5 - m[0]) >= 1 %}
             {{ (kwh | float / (15.5 - m[0])) | round(1) }}
-          {% else %}none{% endif %}
+          {% else %}{{ none }}{% endif %}
         attributes:
           gas_day: >
             {% set st = state_attr('sensor.octopus_energy_gas_gas_meter_mprn_previous_accumulative_consumption_kwh', 'last_reset') %}
@@ -102,7 +106,7 @@ template:
           {% set dd = state_attr('sensor.gas_per_degree_day', 'degree_days') %}
           {% if is_number(kwh) and is_number(dd) %}
             {{ (kwh | float - (11.9 * dd | float + 20)) | round(0) }}
-          {% else %}none{% endif %}
+          {% else %}{{ none }}{% endif %}
         attributes:
           gas_day: "{{ state_attr('sensor.gas_per_degree_day', 'gas_day') }}"
           expected_kwh: >
@@ -168,7 +172,7 @@ template:
             {% if is_number(prev) and prev_at %}
               {% set days = (now() - as_datetime(prev_at)).total_seconds() / 86400 %}
               {{ ((prev | float - p_now) / days) | round(3) if days > 0.5 else none }}
-            {% else %}none{% endif %}
+            {% else %}{{ none }}{% endif %}
           history: >
             {% set p = states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(0) %}
             {% set r = states('sensor.control_room_esp32_control_room_boiler_return_temperature') | float(26) %}

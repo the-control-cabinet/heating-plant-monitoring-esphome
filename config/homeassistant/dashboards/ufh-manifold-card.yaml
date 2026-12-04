@@ -1,0 +1,74 @@
+type: vertical-stack
+cards:
+  - type: entities
+    title: UFH manifold (understairs)
+    state_color: true
+    entities:
+      - entity: sensor.understairs_ufh_controller_state
+        name: HCC80R
+      - entity: binary_sensor.understairs_ufh_pump_running
+        name: Pump
+      - entity: binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay
+        name: UFH relay (boiler call)
+      - entity: sensor.ufh_zone_demand_max
+        name: Highest zone demand
+      - type: divider
+      - entity: sensor.understairs_ufh_manifold_flow_temperature
+        name: Flow to loops
+      - entity: sensor.understairs_ufh_manifold_return_temperature
+        name: Return from loops
+      - entity: sensor.understairs_ufh_manifold_delta_t
+        name: Difference now
+      - entity: sensor.ufh_manifold_delta_t_while_pumping
+        name: Difference (last while pumping)
+      - entity: sensor.ufh_manifold_flow_max_24h
+        name: Flow max (24 h, pumping)
+      - entity: binary_sensor.understairs_ufh_manifold_flow_too_hot
+        name: Flow above 60 °C
+      - type: divider
+      - entity: sensor.understairs_ufh_controller_supply_current
+        name: HCC80R supply current
+      - entity: sensor.ufh_pump_run_time_today
+        name: Pump run time today
+      - entity: sensor.ufh_pump_duty_24h
+        name: Pump duty (24 h)
+      - entity: input_boolean.alerts_ufh_manifold
+        name: UFH alerts
+  - type: history-graph
+    title: Manifold temperatures (24 h)
+    hours_to_show: 24
+    min_y_axis: 20
+    max_y_axis: 80
+    entities:
+      - entity: sensor.understairs_ufh_manifold_flow_temperature
+        name: Flow
+      - entity: sensor.understairs_ufh_manifold_return_temperature
+        name: Return
+      - entity: sensor.control_room_esp32_control_room_boiler_flow_temperature
+        name: Boiler flow
+  - type: history-graph
+    title: Calls and pump (24 h)
+    hours_to_show: 24
+    entities:
+      - entity: binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay
+        name: UFH relay
+      - entity: binary_sensor.understairs_ufh_pump_running
+        name: Pump
+      - entity: binary_sensor.control_room_esp32_control_room_boiler_burner_on
+        name: Burner
+  - type: history-graph
+    title: Zone demand (24 h)
+    hours_to_show: 24
+    entities:
+      - entity: sensor.ufh_zone_demand_kitchen
+        name: Kitchen
+      - entity: sensor.ufh_zone_demand_dining_room
+        name: Dining
+      - entity: sensor.ufh_zone_demand_family_room
+        name: Family
+      - entity: sensor.ufh_zone_demand_lounge
+        name: Lounge
+      - entity: sensor.ufh_zone_demand_hall
+        name: Hall
+      - entity: sensor.ufh_zone_demand_utility_room
+        name: Utility

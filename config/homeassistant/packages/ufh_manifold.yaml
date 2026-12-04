@@ -1,0 +1,236 @@
+# =========================================================
+# UFH manifold monitoring - understairs ESP32 (understairs-monitor)
+# Home Assistant package: /config/packages/ufh_manifold.yaml
+# Created 4 Dec 2026.
+#
+# Sensors on the board (entity IDs renamed in the UI on 4 Dec to this scheme):
+#   sensor.understairs_ufh_manifold_flow_temperature     mixed flow into the loops (NTC, IO6)
+#   sensor.understairs_ufh_manifold_return_temperature   loops' return (NTC, IO5)
+#   sensor.understairs_ufh_manifold_delta_t              flow - return
+#   sensor.understairs_ufh_controller_supply_current     5 A clamp on the WHOLE HCC80R supply
+#                                                        (controller + actuators + pump), not the pump alone
+#   sensor.understairs_ufh_controller_state              Standby / Actuators open, pump off / Pump running
+#   binary_sensor.understairs_ufh_pump_running           supply current above 0.20 A
+#   binary_sensor.understairs_ufh_manifold_flow_too_hot  manifold flow above 60 C
+#   binary_sensor.understairs_online
+# The manifold probes are strapped to the pipes, so they only show water temperature while the pump runs;
+# with the pump off they drift towards the cupboard temperature. Everything here that judges heat delivery
+# is therefore gated on the pump running.
+#
+# Reloads after adding or changing this file: Input booleans, Template entities, History stats,
+# Statistics, Automations.
+# =========================================================
+
+input_boolean:
+  alerts_ufh_manifold:
+    name: "Alerts: UFH manifold"
+    icon: mdi:heating-coil
+    initial: true
+
+template:
+  - sensor:
+      # Highest of the six Evohome UFH zone demands (decoded from RAMSES in ufh_hcc80r_demand.yaml)
+      - name: "UFH Zone Demand Max"
+        unique_id: ufh_zone_demand_max
+        default_entity_id: sensor.ufh_zone_demand_max
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:heating-coil
+        state: >
+          {{ ['kitchen', 'dining_room', 'family_room', 'lounge', 'hall', 'utility_room']
+             | map('regex_replace', '^', 'sensor.ufh_zone_demand_') | select('has_value')
+             | map('states') | map('float', 0) | max | default(0) }}
+
+  # Manifold temperatures that only update while the pump runs, so graphs and the digest show the water
+  # the loops actually get rather than the pipe cooling down between calls.
+  - trigger:
+      - trigger: state
+        entity_id:
+          - sensor.understairs_ufh_manifold_delta_t
+          - binary_sensor.understairs_ufh_pump_running
+    sensor:
+      - name: "UFH Manifold Flow While Pumping"
+        unique_id: ufh_manifold_flow_while_pumping
+        default_entity_id: sensor.ufh_manifold_flow_while_pumping
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: >
+          {% set v = states('sensor.understairs_ufh_manifold_flow_temperature') %}
+          {{ v | float | round(1) if is_state('binary_sensor.understairs_ufh_pump_running', 'on') and is_number(v)
+             else this.state if this.state is defined and is_number(this.state) else none }}
+      - name: "UFH Manifold Delta T While Pumping"
+        unique_id: ufh_manifold_delta_t_while_pumping
+        default_entity_id: sensor.ufh_manifold_delta_t_while_pumping
+        unit_of_measurement: "K"
+        state_class: measurement
+        icon: mdi:thermometer-lines
+        state: >
+          {% set v = states('sensor.understairs_ufh_manifold_delta_t') %}
+          {{ v | float | round(1) if is_state('binary_sensor.understairs_ufh_pump_running', 'on') and is_number(v)
+             else this.state if this.state is defined and is_number(this.state) else none }}
+        attributes:
+          return_temperature: >
+            {% set v = states('sensor.understairs_ufh_manifold_return_temperature') %}
+            {{ v | float | round(1) if is_state('binary_sensor.understairs_ufh_pump_running', 'on') and is_number(v)
+               else this.attributes.return_temperature | default(none) if this.attributes is defined else none }}
+
+sensor:
+  - platform: history_stats
+    name: "UFH Pump Run Time Today"
+    unique_id: ufh_pump_run_time_today
+    entity_id: binary_sensor.understairs_ufh_pump_running
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "UFH Pump Duty 24h"
+    unique_id: ufh_pump_duty_24h
+    entity_id: binary_sensor.understairs_ufh_pump_running
+    state: "on"
+    type: ratio
+    end: "{{ now() }}"
+    duration:
+      hours: 24
+
+  - platform: history_stats
+    name: "UFH Manifold Too Hot Events Today"
+    unique_id: ufh_manifold_too_hot_events_today
+    entity_id: binary_sensor.understairs_ufh_manifold_flow_too_hot
+    state: "on"
+    type: count
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  - platform: statistics
+    name: "UFH Manifold Flow Max 24h"
+    unique_id: ufh_manifold_flow_max_24h
+    entity_id: sensor.ufh_manifold_flow_while_pumping
+    state_characteristic: value_max
+    max_age:
+      hours: 24
+    sampling_size: 20000
+    precision: 1
+
+automation:
+  # Screed protection: mixed flow above 60 C for 2 min with the pump running = mixing valve or
+  # HCC80R high limit not doing its job.
+  - id: ufh_alert_manifold_too_hot
+    alias: "UFH alert: manifold flow too hot"
+    mode: single
+    trigger:
+      - trigger: state
+        entity_id: binary_sensor.understairs_ufh_manifold_flow_too_hot
+        to: "on"
+        for: "00:02:00"
+    condition:
+      - condition: state
+        entity_id: input_boolean.alerts_ufh_manifold
+        state: "on"
+      - condition: state
+        entity_id: binary_sensor.understairs_ufh_pump_running
+        state: "on"
+    action:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "UFH manifold too hot"
+          message: >
+            Manifold flow {{ states('sensor.understairs_ufh_manifold_flow_temperature') }} °C (limit 60),
+            boiler flow {{ states('sensor.control_room_esp32_control_room_boiler_flow_temperature') }} °C.
+            The mixing valve or the HCC80R high limit isn't holding the floor temperature down. Check the
+            mixing valve head; turn the boiler flow down if it stays high.
+
+  # Heat called (UFH relay IN7 on and a zone demanding) but the HCC80R supply current says the pump isn't running.
+  - id: ufh_alert_pump_not_running
+    alias: "UFH alert: pump not running on a call"
+    mode: single
+    trigger:
+      - trigger: template
+        value_template: >
+          {{ is_state('binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay', 'on')
+             and states('sensor.ufh_zone_demand_max') | float(0) > 0
+             and is_state('binary_sensor.understairs_ufh_pump_running', 'off')
+             and is_state('binary_sensor.understairs_online', 'on') }}
+        for: "00:10:00"
+    condition:
+      - condition: state
+        entity_id: input_boolean.alerts_ufh_manifold
+        state: "on"
+    action:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "UFH pump not running"
+          message: >
+            The UFH relay has been on for 10 min with zone demand {{ states('sensor.ufh_zone_demand_max') }} %,
+            but the HCC80R is drawing only {{ states('sensor.understairs_ufh_controller_supply_current') }} A
+            ({{ states('sensor.understairs_ufh_controller_state') }}). Check the pump, its fuse and the HCC80R pump relay.
+
+  # Pump running on a call for 20 min but the manifold is still cold: no heat reaching the mixing valve
+  # (boiler not firing or locked out, primary pipework, or the mixing valve stuck shut).
+  - id: ufh_alert_no_heat_at_manifold
+    alias: "UFH alert: pump running, manifold cold"
+    mode: single
+    trigger:
+      - trigger: template
+        value_template: >
+          {{ is_state('binary_sensor.understairs_ufh_pump_running', 'on')
+             and is_state('binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay', 'on')
+             and states('sensor.understairs_ufh_manifold_flow_temperature') | float(99) < 30 }}
+        for: "00:20:00"
+    condition:
+      - condition: state
+        entity_id: input_boolean.alerts_ufh_manifold
+        state: "on"
+    action:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "UFH not getting heat"
+          message: >
+            Pump running and UFH relay on for 20 min, but manifold flow is only
+            {{ states('sensor.understairs_ufh_manifold_flow_temperature') }} °C. Boiler flow
+            {{ states('sensor.control_room_esp32_control_room_boiler_flow_temperature') }} °C, burner
+            {{ states('binary_sensor.control_room_esp32_control_room_boiler_burner_on') }}. If the boiler is hot,
+            suspect the mixing valve; if it is cold, the boiler (lockout) or its call.
+
+  - id: ufh_alert_manifold_probe_fault
+    alias: "UFH alert: manifold probe fault"
+    mode: single
+    trigger:
+      - trigger: template
+        value_template: >
+          {{ is_state('binary_sensor.understairs_online', 'on')
+             and (not has_value('sensor.understairs_ufh_manifold_flow_temperature')
+                  or not has_value('sensor.understairs_ufh_manifold_return_temperature')) }}
+        for: "00:10:00"
+    condition:
+      - condition: state
+        entity_id: input_boolean.alerts_ufh_manifold
+        state: "on"
+    action:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "UFH manifold probe fault"
+          message: >
+            Board online but a manifold probe has no reading for 10 min (open or shorted, or a loose terminal):
+            flow {{ states('sensor.understairs_ufh_manifold_flow_temperature') }},
+            return {{ states('sensor.understairs_ufh_manifold_return_temperature') }}.
+
+  - id: ufh_alert_understairs_board_offline
+    alias: "UFH alert: understairs ESP32 offline"
+    mode: single
+    trigger:
+      - trigger: state
+        entity_id: binary_sensor.understairs_online
+        to: ["off", "unavailable"]
+        for: "00:15:00"
+    condition:
+      - condition: state
+        entity_id: input_boolean.alerts_ufh_manifold
+        state: "on"
+    action:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "Understairs ESP32 offline"
+          message: "No contact for 15 minutes: UFH manifold and HCC80R monitoring is down (and the Bluetooth proxy)."

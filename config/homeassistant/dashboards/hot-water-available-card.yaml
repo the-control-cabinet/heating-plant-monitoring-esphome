@@ -88,9 +88,27 @@ cards:
         attribute: bottom_reading_age_min
         name: Bottom probe reading age
         suffix: min
-      - type: divider
-      - entity: input_number.dhw_cold_feed_temperature
-        name: Cold feed temperature
+      - type: section
+        label: Cold feed and energy
+      - entity: sensor.mains_water_temperature
+        name: Cold mains (measured at draws)
+      - type: attribute
+        entity: sensor.mains_water_temperature
+        attribute: last_draw_end
+        name: Last measured
+        format: relative
+      - type: simple-entity
+        entity: input_number.dhw_cold_feed_temperature
+        name: Cold feed used in the calculations
+      - entity: sensor.hot_water_energy_stored
+        name: Energy stored (both, above cold)
+      - entity: sensor.master_en_suite_last_shower_heat
+        name: Last master en-suite shower (heat)
+      - type: attribute
+        entity: sensor.master_en_suite_last_shower_heat
+        attribute: cost_gbp
+        name: Last shower gas cost
+        prefix: "£"
   - type: history-graph
     title: Cylinder top, bottom and demand (24 h)
     hours_to_show: 24
@@ -117,3 +135,13 @@ cards:
         name: Left
       - entity: sensor.right_cylinder_hot_water_available
         name: Right
+  - type: history-graph
+    title: Cold mains and energy stored (48 h)
+    hours_to_show: 48
+    entities:
+      - entity: sensor.utility_room_esp32_utility_room_utility_cold_mains_temperature
+        name: Cold mains probe (pipe)
+      - entity: sensor.mains_water_temperature
+        name: Mains at draws
+      - entity: sensor.hot_water_energy_stored
+        name: Energy stored (kWh)

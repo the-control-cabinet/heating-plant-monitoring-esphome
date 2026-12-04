@@ -285,3 +285,14 @@ The loss came back the day the underfloor was reopened, which settles that the l
 **Reading:** 4 and 5 Dec mornings against 0.044. Near zero (≤ 0.01) points to the Hall loop or its unions; still about 0.04 clears it and moves the search to the zone valve, underfloor primary, pump group or another loop. The Hall room temperature drifting down over the test is a second check that the actuator stayed shut.
 
 **Lesson:** a manifold's flow meters are not necessarily shut-off valves; check what turns before putting a tool on it. Closing one loop fully is normally done on the return side (actuator off and a manual cap), or by a plumber.
+
+## Addendum (4 Dec 2026): Hall loop test, night 1 and the day after
+
+**Night 1 (3 to 4 Dec):** the tracker read **1.046 bar** (03:45 fallback, return 26.5 °C) against 1.073: **−0.027 bar**.
+- The interval includes ~5.6 h before the test began (≈ −0.010 at the old rate) and probably a one-off ≈ −0.005 as the shut Hall loop's ~13 L cooled and contracted.
+- Expected if the Hall loop were the whole leak ≈ −0.015; if not involved ≈ −0.049. **−0.027 leans towards the Hall loop being involved, possibly only part of the loss.**
+- **The day after:** same-hour pairs with similar loads (12:00 and 13:00) read ~0.013 bar lower on 4 Dec than 3 Dec with slightly *warmer* water, i.e. loss continuing at roughly 0.015-0.025 bar/day. Single readings during temperature changes: a hint only.
+- The test is intact: Hall demand 0 throughout, 12 °C override holding. The Hall air stays ~19.5 °C because the zones around it heat it, so room temperature is weak evidence.
+- **Night 2 (to 5 Dec) decides:** about 0 to −0.005 → the Hall loop; about −0.02 → part of it; about −0.044 → not the Hall loop. Other loops' tails cross under the hall from the manifold, so a "part" result keeps those in play.
+
+**The Hall's two thermostats differ by ~1 K, and it isn't a fault.** The Sonoff display (further in) reads +0.98 K above the Evohome sensor by the front door (mean over 254 h, sd 0.21; +0.95 not heating, +1.08 heating). Wind has no effect; outdoor temperature only a little (+0.15 K per 4 °C colder); 141 front-door openings made no measurable change 15 min later. Conclusion: **position** (cool door end, warm manifold end, confirmed by hand on the floor), with a small conduction loss through the door. Draught-proofing the door is a comfort job, not an energy one. Evohome controls the Hall on the cooler reading.

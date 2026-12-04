@@ -17,7 +17,7 @@
 > - **Board connection drops were Home Assistant freezing** for 10-11 s every ~10 min (an Android TV integration) plus this board's message rate: ~96 % fewer drops after both fixes ([doc 19](docs/19-control-room-esp-api-drops.md)).
 > - **Unvented cylinders:** a weeping relief valve caught by the tundish sensors; the expansion vessels idle below their 3.5 bar pre-charge on a ~2.5 bar supply; and **~225 L of system water against the boiler's 8 L vessel** ([doc 05](docs/05-dhw-cylinders-expansion-and-tundish.md), [doc 22](docs/22-system-volume-and-expansion.md)).
 >
-> **Where it stands (3 Dec 2026):** monitoring complete on the control-room board; leak placed on the underfloor side (confirmed off/on: 0.044 bar/day returned the night the underfloor was reopened); Hall loop test running (3-5 Dec); understairs board commissioning 4 Dec; plumber visit planned (automatic bypass, boiler vessel, right relief valve, leak repair); then OpenTherm with a DIYLESS shield and PID logic. The dated story is in the [project journal](docs/00-project-journal.md).
+> **Where it stands (4 Dec 2026):** both boards commissioned (understairs on 4 Dec: UFH manifold flow/return and the HCC80R supply current, five UFH alerts); leak placed on the underfloor side, Hall loop test night 1 −0.027 bar (leaning Hall-involved; night 2 on 5 Dec decides); cold feed now measured for the hot water estimate; left cylinder's morning window extended to reach 60 °C; next at no cost: radiator balancing, towel rail trim, then a 62-63 °C flow trial; plumber: right expansion relief valve, external vessel, automatic bypass.
 
 **Portfolio position:** Field level · step A of the heating programme (measure first). Feeds optimum start (C), OpenTherm control (E), the energy dashboard, FDD and the alarm strategy. Related: [Evohome controls & RAMSES-II](https://github.com/the-control-cabinet/evohome-heating-controls-ramses-integration) · [Mains water metering](https://github.com/the-control-cabinet/mains-water-metering-modbus-rtu) · [HA integration schedule](https://github.com/the-control-cabinet/home-assistant-integration-schedule)
 
@@ -37,9 +37,9 @@
 | Cylinder inlet pressures ×2 | ✅ Live, spans verified, 10 µF on both, expected pressure from the 5.87 m height (gap explained: check-valve ratchet), overnight floor trend ([doc 17](docs/17-cylinder-inlets-height-offset-tests-and-trend.md)) |
 | Expansion vessels | ✅ Replaced 11 Nov (24 L, 3.5 bar = manufacturer spec), peak 3.8 bar on reheat · ⚠️ pressure reducing valves settle ~2.5 bar, so the vessels sit idle below 3.5 (plumber) · ⚠️ boiler's 8 L heating vessel short on paper for ~225 L ([doc 22](docs/22-system-volume-and-expansion.md)) ([doc 05](docs/05-dhw-cylinders-expansion-and-tundish.md#plumber-visit-and-commissioning-11-nov-2026)) |
 | Tundish sensors ×2 | ✅ Commissioned, water-tested · ⚠️ **8 right-side events 22-29 Nov** (none since): expansion relief valve seat passing (plumber) ([doc 05](docs/05-dhw-cylinders-expansion-and-tundish.md#addendum-22-nov-2026-the-right-relief-valve-starts-to-weep)) |
-| Alerts | ✅ 25 alerts live ([doc 15](docs/15-alerts.md)); opto alerts on; starts/firing/failed ignitions from v3; "boiler called, flow cold" on IN1; inlet floor trend; short-cycling verdict from the data; Evohome hub faults; digest with outside temperature, gas per degree-day and the leak tracker |
+| Alerts | ✅ **30 alerts live** ([doc 15](docs/15-alerts.md)): the alerts package, the inlet floor drift alert and 5 UFH manifold alerts (4 Dec); digest with hot water and UFH lines |
 | Short cycling | ✅ Open UFH loop ruled out · ✅ upstairs radiator relay proved to be the boiler relay (26 Nov) · ✅ towel rail open (interim, until the bypass) · ✅ **pump minimum speed P1 (100 %) kept** · ✅ **flow 65 °C kept** · UFH-only short calls → HA control · automatic bypass (plumber) · boiler has no anti-cycle setting ([doc 18](docs/18-bypass-trials-open-loads.md), [doc 16 §12](docs/16-boiler-states-short-cycling-and-v3.md#12-short-cycling-23-26-nov-where-the-short-burns-come-from)) |
-| Understairs board: UFH pump + cooker clamps, UFH flow/return, primary flow, (proposed) manifold pressure | ✅ Firmware rebuilt with guards (3 Dec) · ⏳ wiring and commissioning 4 Dec · cooker clamp: electrician |
+| Understairs board: HCC80R supply current, UFH manifold flow/return, (to fit) primary flow, cooker clamp, (proposed) manifold pressure | ✅ **Commissioned 4 Dec**: probes with 100 nF, clamp on the HCC80R supply, alerts, card, entities renamed · ⏳ primary flow probe, pump-only clamp, current bands from a day of data · cooker clamp: electrician ([doc 10](docs/10-understairs-ufh-and-circuits.md#addendum-4-dec-2026-commissioning-first-readings-and-what-uses-them)) |
 | Control-room connection | ✅ **Fixed** (~96 % fewer drops): ADB integration off + traffic-cut build · ✅ tidy build 30 Nov with a network log ([doc 19](docs/19-control-room-esp-api-drops.md#verdict-and-tidy-build-29-nov-1-dec-2026)) |
 | Energy baseline | ✅ Gas per degree-day from long-term statistics; calorific value fixed 29 Nov; **gas vs expected** daily sensor; November changes reviewed 3 Dec (no measurable gas change yet; flow 65 °C cut return peaks ~3 K); next: radiator balancing, towel rail trim; re-check 13 Dec ([doc 20](docs/20-gas-use-vs-weather-and-condensing.md#addendum-3-dec-2026-what-the-november-changes-did)) |
 | OpenTherm + PID | 📐 Designed in its own repo: [opentherm-boiler-control-esphome](https://github.com/the-control-cabinet/opentherm-boiler-control-esphome) · node hardware assembled |
@@ -85,6 +85,10 @@ Full tracker: [docs/08](docs/08-commissioning-tracker.md)
 | **The heating leak isn't the relief valve and isn't pressure-sensitive**; cylinder coils and filling loop would raise pressure, not lower it | 45 h dry tissue at the discharge; nights at 1.2 vs 0.9-1.1 bar | [04](docs/04-pressure-and-leak-diagnosis.md#addendum-28-29-nov-2026-the-relief-valve-ruled-out-two-nights-at-12-bar-what-the-data-rules-out) |
 | **The leak is on the underfloor side**: shutting the manifold's flow and return valves for two nights stopped the loss; a plastic-pipe section shows no contraction drop when reopened | Nightly tracker at 26 °C, 30 Nov-2 Dec | [04](docs/04-pressure-and-leak-diagnosis.md#addendum-2-dec-2026-isolation-verdict-the-leak-is-on-the-underfloor-side) |
 | **A relief valve weeping below its setting**: right tundish drips with the cylinder idle and steady at 3.7-4.0 bar, below 4.09 bar held dry earlier | Tundish plates + 2 s inlet data + 10 days of history | [05](docs/05-dhw-cylinders-expansion-and-tundish.md#addendum-22-nov-2026-the-right-relief-valve-starts-to-weep) |
+| **A change-weighted mean biased the outside temperature** (up to 2 K high or 4.5 K low on a day), and with it gas vs expected | The 24 h mean against the Netatmo hourly means | [20](docs/20-gas-use-vs-weather-and-condensing.md#addendum-3-4-dec-2026-a-biased-outside-mean-time-weighted-condensing-and-why-balancing-comes-first) |
+| **Flow 65 °C raised the condensing share (64 → 77-80 %) but shortened burns** (median 9.0 → 5.4 min), so balancing comes before a lower flow | Per-burn, time-weighted return | [20](docs/20-gas-use-vs-weather-and-condensing.md#addendum-3-4-dec-2026-a-biased-outside-mean-time-weighted-condensing-and-why-balancing-comes-first) |
+| **The left cylinder misses 60 °C** when its late morning reheat is cut off at the window end | 15 days of the bottom probe against the schedules | [14](docs/14-hot-water-stratification.md#addendum-4-dec-2026-measured-cold-feed-60-c-review-and-the-morning-window) |
+| **The right tundish weeps at 0.8-3.7 bar**: a passing seat, not over-pressure; the vessels peak at 3.4-3.9 bar | Tundish events against the inlet pressure, every reheat | [05](docs/05-dhw-cylinders-expansion-and-tundish.md#addendum-4-dec-2026-the-vessels-are-fine-the-right-tundish-isnt-over-pressure) |
 
 ## Architecture
 
@@ -106,8 +110,8 @@ flowchart TB
         TD["Tundish plates ×2"]
     end
     subgraph US["understairs-monitor"]
-        UP["UFH pump current"]
-        UT["UFH flow/return NTCs<br/>primary flow NTC"]
+        UP["HCC80R supply current<br/>(controller + actuators + pump)"]
+        UT["UFH manifold flow/return NTCs<br/>primary flow NTC (to fit)"]
         CK["Cooker circuit current"]
     end
     B --> T & P & I
@@ -142,15 +146,15 @@ flowchart TB
 | 16 | Cylinder R inlet pressure | CR GPIO2 | AI | 0-150 psi | ✅ Live, alerts on, span verified |
 | 17-18 | Tundish L / R wet + running | CR GPIO39 / 20 | DI | Pulsed plates, 2N7000 | ✅ Live |
 | 19 | Tundish events | derived | Counter | Persistent | ✅ Live |
-| 20 | UFH pump current / running | US GPIO10 | AI + derived | SCT013-005 (> 0.10 A = running) | Firmware ✅, clamp to fit |
-| 21-22 | UFH flow / return (mixed side) + ΔT | US GPIO4 / 5 | AI | NTC | Firmware ✅, placement to decide |
-| 23 | Cooker circuit current / on | US GPIO2 | AI + derived | SCT013-030 (> 1.0 A = on) | Firmware ✅, clamp to fit |
+| 20 | HCC80R supply current (controller + actuators + pump) / state / pump running | US GPIO10 | AI + derived | SCT013-005 (≥ 0.20 A = pump running, provisional) | ✅ Live 4 Dec |
+| 21-22 | UFH manifold flow / return (mixed side) + ΔT | US GPIO6 / 5 | AI | NTC 10k B3977, 100 nF | ✅ Live 4 Dec |
+| 23 | Cooker circuit current / on | US GPIO2 | AI + derived | SCT013-030 (> 1.0 A = on) | Disabled until the clamp is fitted (electrician) |
 | 24 | UFH manifold pressure | US GPIO1* | AI | 0-5 bar | 📐 Proposed (leak isolation) |
 | 25 | UFH zone heat demand ×6 | via RAMSES-II | Network | From the HCC80R | ✅ Live (Evohome repo) |
 | 26 | Board health (online; network log of API and Wi-Fi events) | both | Diagnostic | Investigation diagnostics retired 30 Nov | ✅ Live |
 | 27-28 | Hot water available L / R | derived | Calc | Top used (live or captured after each cylinder's own draw) + bottom probe, cold feed helper ([doc 14](docs/14-hot-water-stratification.md)) | ✅ Live (v4) |
 | 29 | Control-room ESP32 chip temperature | CR internal | Diagnostic | °C | ✅ Live (alert > 75 °C) |
-| 30 | Alerts | derived | Alarm | 25 alerts (24 in the alerts package + the inlet floor drift alert), commissioning gates ([doc 15](docs/15-alerts.md)) | ✅ Live |
+| 30 | Alerts | derived | Alarm | 30 alerts (24 in the alerts package, the inlet floor drift alert, 5 UFH manifold alerts), commissioning gates ([doc 15](docs/15-alerts.md)) | ✅ Live |
 
 As built 11 Nov 2026: [doc 12](docs/12-control-room-wiring-schematic.md). CSV: [data/io-schedule.csv](data/io-schedule.csv)
 
@@ -168,7 +172,7 @@ As built 11 Nov 2026: [doc 12](docs/12-control-room-wiring-schematic.md). CSV: [
 - **Hot water available ([docs/14](docs/14-hot-water-stratification.md)):** 0.4 × top + 0.6 × bottom, in litres at 40 °C. The top NTC lags at rest, so each cylinder detects its **own** draws from its outlet cooling and captures the top then; negative stratification is recognised as an artefact.
 - **Alerts ([docs/15](docs/15-alerts.md)):** one HA package; inputs not yet commissioned sit behind gates so they can't false-alarm; several alerts are FDD rules running live.
 - **Demand monitoring ([docs/06](docs/06-demand-monitoring-opto.md), [docs/11](docs/11-opto-board-installation.md)):** 230 V opto-isolation of the boiler switched live, the timer output and both cylinders' stat-passing points; relay states come from RAMSES-II.
-- **Understairs UFH plant ([docs/10](docs/10-understairs-ufh-and-circuits.md)):** the UFH pump clamp in the HCC80R and the cooker clamp at the consumer unit, mixed-side flow/return ΔT and primary flow, HCC80R zone demand via RAMSES-II, and a proposed manifold pressure sensor for split-system leak testing. The firmware is flashed, and a no-sensors-attached test showed floating inputs producing plausible values, a useful lesson.
+- **Understairs UFH plant ([docs/10](docs/10-understairs-ufh-and-circuits.md)):** manifold flow/return probes and a clamp on the HCC80R's supply (controller, actuators and pump, banded into standby / actuators open / pump running), HCC80R zone demand via RAMSES-II, five alerts gated on the pump running, a digest line and a card. Floating inputs read convincing values, so unfitted sensors stay disabled in the firmware.
 - **OpenTherm plan ([docs/07](docs/07-opentherm-and-pid-plan.md)):**
   - DIYLESS shield as the OpenTherm master, on its **own ESP8266 D1 mini node** (control kept separate from monitoring)
   - weather compensation + RAMSES-II demand trim + PID with anti-windup and minimum on/off times
@@ -181,13 +185,15 @@ As built 11 Nov 2026: [doc 12](docs/12-control-room-wiring-schematic.md). CSV: [
 |---|---|
 | [`config/esphome/esp32-control-room-heating.yaml`](config/esphome/esp32-control-room-heating.yaml) | Current control-room firmware: NTCs, pressure, clamp + state machine, opto inputs, tundishes |
 | [`config/esphome/esp32-control-room-heating-proposed.yaml`](config/esphome/esp32-control-room-heating-proposed.yaml) | Superseded design-stage file: the dividers, filters, cylinder points and opto moves it proposed are all in the current firmware. Kept for the record |
-| [`config/esphome/understairs-monitor.yaml`](config/esphome/understairs-monitor.yaml) | UFH pump and cooker clamps, UFH manifold and primary NTCs, probe and clamp guards |
+| [`config/esphome/understairs-monitor.yaml`](config/esphome/understairs-monitor.yaml) | As flashed 4 Dec: HCC80R supply clamp and state bands, UFH manifold NTCs (primary flow and cooker disabled until fitted), probe and clamp guards, IO16 as a 3.3 V terminal |
 | [`config/homeassistant/packages/heating_plant_alerts.yaml`](config/homeassistant/packages/heating_plant_alerts.yaml) | Alerts package: commissioning gates, derived sensors, robust cold minimum, IN1 no-heat check, short-cycling verdict, Evohome hub faults, digest ([doc 15](docs/15-alerts.md)) |
 | [`config/homeassistant/packages/dhw_hot_water_available.yaml`](config/homeassistant/packages/dhw_hot_water_available.yaml) | Hot water available v4: top used = max(outlet, bottom probe), usable 42-45 °C ramp ([doc 14](docs/14-hot-water-stratification.md)) |
 | [`config/homeassistant/packages/cylinder_inlet_head.yaml`](config/homeassistant/packages/cylinder_inlet_head.yaml) | Expected pressure at the cylinders and each side's deviation ([doc 17](docs/17-cylinder-inlets-height-offset-tests-and-trend.md)) |
 | [`config/homeassistant/packages/cylinder_inlet_floor_trend.yaml`](config/homeassistant/packages/cylinder_inlet_floor_trend.yaml) | Overnight inlet floor per side and a drift alert ([doc 17](docs/17-cylinder-inlets-height-offset-tests-and-trend.md)) |
 | [`config/homeassistant/packages/boiler_kpis.yaml`](config/homeassistant/packages/boiler_kpis.yaml) | Starts and firing time today, from boiler state v3's Burner On ([doc 16](docs/16-boiler-states-short-cycling-and-v3.md)) |
 | [`config/homeassistant/packages/plant_trends.yaml`](config/homeassistant/packages/plant_trends.yaml) | Nightly leak tracker (pressure at a 26 °C return), outside temperature means, gas per degree-day ([doc 04](docs/04-pressure-and-leak-diagnosis.md), [doc 20](docs/20-gas-use-vs-weather-and-condensing.md)) |
+| [`config/homeassistant/packages/ufh_manifold.yaml`](config/homeassistant/packages/ufh_manifold.yaml) | UFH manifold: highest zone demand, while-pumping temperatures, pump hours and duty, flow maximum, 5 alerts ([doc 10](docs/10-understairs-ufh-and-circuits.md)) |
+| [`tools/`](tools/) | Read-only analysis and one-off maintenance scripts: UFH call analysis, entity rename via the registry API, statistics recompute for the outside mean |
 | [`config/homeassistant/dashboards/`](config/homeassistant/dashboards/) | Boiler plant card (with the cylinders), boiler state v3 + relays-vs-optos card, hot water card (v4), cylinder inlet card, leak tracker and gas vs expected card |
 | [`hardware/gauge-box/`](hardware/gauge-box/) | Printed gauge boxes (boiler and cylinder bases, lid, OpenSCAD source) |
 | [`config/homeassistant/pressure-statistics.example.yaml`](config/homeassistant/pressure-statistics.example.yaml) | Noise floor (1 h std dev), mean, 7-day change |
@@ -213,7 +219,7 @@ All credentials are `!secret` references.
 | [12 Control-room wiring schematic](docs/12-control-room-wiring-schematic.md) | Full as-built drawing, pin table, power-up checks |
 | [13 Off-board wiring](docs/13-off-board-wiring.md) | Gauge boxes, bus strip, posts, clamp strip and the screen fault |
 | [14 Stratification and hot water available](docs/14-hot-water-stratification.md) | Top/bottom temperatures, estimate v4 (per-cylinder draw capture), probe position, Centerstore settings |
-| [15 Alerts](docs/15-alerts.md) | The alerts package: switches, 24 alerts (plus the inlet floor drift alert in its own package), FDD mapping, commissioning lessons, hub faults |
+| [15 Alerts](docs/15-alerts.md) | The alerts package: switches, 24 alerts (plus the inlet floor drift alert and 5 UFH manifold alerts in their own packages), FDD mapping, commissioning lessons, hub faults |
 | [16 Boiler states, short cycling and v3](docs/16-boiler-states-short-cycling-and-v3.md) | What the clamp can and can't tell, the flow-temperature burn detector, short cycling, v3 design and fixes, signal truth table, what the boiler can be set to do, pump and flow-temperature verdicts |
 | [17 Cylinder inlets: offset, tests, trend](docs/17-cylinder-inlets-height-offset-tests-and-trend.md) | Height offset, vessel pre-charge, kick tests and Test 1, inlet group losses, overnight floor trend |
 | [18 Short cycling: bypass vs open loads](docs/18-bypass-trials-open-loads.md) | What an automatic bypass does and doesn't do, the TPI floor on starts, open-load trials, corrected figures, the Lounge loop A/B test and data check, the towel rail trial's first result, next steps |
@@ -233,7 +239,7 @@ All credentials are `!secret` references.
 | Life-safety-adjacent monitoring | Tundish discharge detection; unvented-cylinder safety checks; a weeping relief valve detected, the fix confirmed, then a passing seat caught |
 
 | Commissioning | Point-to-point verification (left/right swaps found by a draw test); plausibility (a false 5 bar traced to a divider leg); span checks |
-| Alarm management | 25 alerts with commissioning gates, persistence and FDD mapping; false alarms traced to the wrong input and corrected |
+| Alarm management | 30 alerts with commissioning gates, persistence and FDD mapping; false alarms traced to the wrong input and corrected |
 | Isolation and segregation | 230 V opto inputs; mains vs low-voltage separation |
 | Controls design | OpenTherm master with PID, weather compensation, fail-safe interlock |
 

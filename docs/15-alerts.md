@@ -106,3 +106,19 @@ Existing automations kept separate: the RAMSES gateway down/restart/reconnect al
 - **New package [`plant_trends.yaml`](../config/homeassistant/packages/plant_trends.yaml):** nightly leak tracker (pressure the first time the return falls below 26 °C), outside temperature 24 h mean and daily mean history, gas per degree-day.
 - **Removed:** the `boiler_pressure_peak` package (its relief-valve question is answered: [doc 04](04-pressure-and-leak-diagnosis.md#addendum-28-29-nov-2026-the-relief-valve-ruled-out-two-nights-at-12-bar-what-the-data-rules-out)).
 - **Recorder:** four alert-only sensors excluded from history (15-min pressure median, 24 h pressure change, 15-min flow maximum, uncorrected water flow).
+
+## Changes 3-4 Dec 2026
+- **UFH manifold alerts (5, own package [`ufh_manifold.yaml`](../config/homeassistant/packages/ufh_manifold.yaml), switch `input_boolean.alerts_ufh_manifold`):**
+
+| Alert | Rule | Why |
+|---|---|---|
+| Manifold flow too hot | Flow > 60 °C for 2 min, pump running | Screed protection: mixing valve or HCC80R high limit not holding |
+| Pump not running on a call | UFH relay (IN7) on, a zone demanding, HCC80R current below the pump threshold, 10 min | Pump, its fuse or the HCC80R pump relay |
+| Pump running, manifold cold | Pump on and IN7 on for 20 min with the manifold flow below 30 °C | Boiler not firing or locked out, or the mixing valve stuck |
+| Manifold probe fault | Board online, a manifold probe with no reading for 10 min | Open or shorted probe, loose terminal (the firmware turns > 200 kΩ / < 100 Ω into "unknown", so the −10/110 °C rule elsewhere can't see it) |
+| Understairs board offline | Offline or unavailable 15 min | Monitoring and the BLE proxy down |
+
+- **Existing messages gain the manifold:** the short-cycling alert shows manifold flow, return and the HCC80R state when the UFH relay is calling; "zone calling but not warming" gives the manifold readings (a hot manifold points at that zone's actuator or loop, a cold one at the boiler or the mixing valve).
+- **21:30 digest, two new lines:** *Hot water* (measured mains temperature, energy stored above the cold feed, used and reheated today, from `cold_mains.yaml` in [mains-water-metering-modbus-rtu](https://github.com/the-control-cabinet/mains-water-metering-modbus-rtu)) and *UFH* (pump hours today and duty over 24 h, manifold flow maximum, last flow-return difference while pumping, too-hot count).
+- **Gas vs expected corrected (3 Dec 21:57):** the 24 h outside mean was change-weighted (`mean`) and was off by up to ~2 K high or 4.5 K low; now `average_step` (time-weighted). Past statistics were recomputed ([doc 20](20-gas-use-vs-weather-and-condensing.md)). `plant_trends.yaml` v7 also returns no value instead of the text "none".
+- Total: **30 alerts** (24 in the alerts package, the inlet floor drift alert, 5 UFH manifold alerts).

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0] - 2026-12-04 (batch 28)
+- **Understairs board commissioned:** firmware as flashed (manifold flow GPIO6 / return GPIO5, clamp on the whole HCC80R supply renamed "UFH Controller Supply Current" with a state text sensor, IO16 as a 3.3 V terminal, cooker and primary flow blocks disabled until fitted). New package `ufh_manifold.yaml` (5 alerts, while-pumping temperatures, pump hours/duty, flow max), card `ufh-manifold-card.yaml`, tools `ufhan.py` and `understairs_entity_rename.py`. Doc 10 rewritten (status, points, 4 Dec addendum), doc 08 row 12.
+- **Alerts package:** manifold readings in the short-cycling and "zone not warming" alerts; digest Hot water and UFH lines (doc 15). 30 alerts.
+- **plant_trends v7:** 24 h outside mean time-weighted (`average_step`); no "none" text states. `tools/fix_stats_outdoor_mean.py` recomputed the past statistics (doc 20).
+- **Hot water:** cold feed helper step 0.1 and set from the measured mains; card shows measured mains, energy stored, last shower heat/cost; doc 14: 60 °C review and the 10:30 morning window.
+- **Doc 05:** vessels fine, right tundish not over-pressure. **Doc 04:** Hall test night 1 and the Hall thermostat offset. **Doc 20:** biased mean, time-weighted condensing, balancing first; doc 16 note. README (status, points, findings, files) and journal.
+
 ## [0.20.1] - 2026-12-03 (batch 27)
 - **Doc 20 addendum:** what the November changes did (gas in m³ against a 23.5 + 11.5 kWh/DD baseline: no measurable change, +3 % ± 4 %; flow 65 °C return peaks −3 K; loft lagging; the time-weighting lesson; the midnight carry-over in "today" counters); next no-cost steps (radiator balancing, stepped towel rail trim, flow 60 °C on hold because of the cylinders).
 - **Doc 18:** next steps renumbered with balancing and the towel rail trim. Journal updated.

@@ -1,6 +1,8 @@
-# understairs-monitor.yaml - UFH plant and circuit monitoring (live file: esp32-understairs-cupboard.yaml)
-# Built 3 Dec 2026 from the live file for first wiring and commissioning on 4 Dec: guards added
-# (docs/10), debug removed, primary flow/return pre-wired on GPIO6/7. Secrets live in secrets.yaml.
+# understairs-monitor.yaml (device understairs-monitor, "ESP32 Understairs"). As flashed 4 Dec 2026 ~19:00.
+# Commissioned 4 Dec: manifold flow NTC on GPIO6, return on GPIO5 (10k pull-ups, 100 nF), 5 A clamp on the
+# WHOLE HCC80R supply (controller + actuators + pump) on GPIO10. Primary flow probe (GPIO4, 3.3k) and the
+# cooker clamp (GPIO2, electrician) are commented out until fitted. Home Assistant entity IDs were renamed to
+# sensor./binary_sensor.understairs_* (tools/understairs_entity_rename.py); see docs/10.
 
 esphome:
   name: understairs-monitor
@@ -50,9 +52,22 @@ bluetooth_proxy:
 interval:
   - interval: 5s
     then:
-      - component.update: cooker_current
-      - delay: 1200ms
+      # Cooker clamp disabled 4 Dec (not fitted): re-enable these two lines with the cooker blocks
+      # - component.update: cooker_current
+      # - delay: 1200ms
       - component.update: ufh_pump_current
+
+
+# 4 Dec 2026: IO16 held HIGH as an extra 3.3 V terminal (the 3V3 terminals are full). It feeds the TOP
+# resistor of the pump clamp's bias divider (IO16 -> 10k -> IO10 -> 10k -> GND), ~0.17 mA. The ct_clamp
+# reading removes the DC bias, so its exact value doesn't matter. Never use IO16 for anything else.
+switch:
+  - platform: gpio
+    pin: GPIO16
+    id: ntc_pullup_supply
+    name: "NTC pull-up supply (IO16)"
+    internal: true
+    restore_mode: ALWAYS_ON
 
 sensor:
   # ===========================================================
@@ -64,32 +79,35 @@ sensor:
   # Clamp tip -> IO40, clamp sleeve -> GND
   # IO38 and IO40 are unconfigured posts, so they are not in this file
   # ===========================================================
-  - platform: adc
-    pin: GPIO2
-    id: cooker_adc
-    attenuation: 12db
-    update_interval: never
-    internal: true
+  # DISABLED 4 Dec 2026: clamp not fitted (an open input read 0.31 A of noise). To enable once the
+  # electrician has fitted the clamp: remove the leading '# ' from the lines below, the two interval
+  # lines and the "Cooker On" binary sensor.
+  # - platform: adc
+  #   pin: GPIO2
+  #   id: cooker_adc
+  #   attenuation: 12db
+  #   update_interval: never
+  #   internal: true
 
-  - platform: ct_clamp
-    sensor: cooker_adc
-    name: "Cooker Circuit Current"
-    id: cooker_current
-    sample_duration: 1000ms
-    update_interval: never
-    accuracy_decimals: 2
-    filters:
-      - multiply: 30.0   # 1V RMS = 30A. Refine with calibrate_linear against a known load.
-      # Noise floor: below 0.3 A is idle noise (or no clamp fitted), report 0. Provisional.
-      - lambda: |-
-          return (x < 0.3f) ? 0.0f : x;
-      - delta: 0.05
+  # - platform: ct_clamp
+  #   sensor: cooker_adc
+  #   name: "Cooker Circuit Current"
+  #   id: cooker_current
+  #   sample_duration: 1000ms
+  #   update_interval: never
+  #   accuracy_decimals: 2
+  #   filters:
+  #     - multiply: 30.0   # 1V RMS = 30A. Refine with calibrate_linear against a known load.
+  #     # Noise floor: below 0.3 A is idle noise (or no clamp fitted), report 0. Provisional.
+  #     - lambda: |-
+  #         return (x < 0.3f) ? 0.0f : x;
+  #     - delta: 0.05
 
   # ===========================================================
   # UFH PUMP current - SCT013-005 (5A = 1V RMS)   LEFT side
   # Clamp goes round the single LIVE core to the pump, inside the HCC80R wiring centre
   # (local isolator OFF while fitting). Not at the consumer unit.
-  # 3V3 -> 10k -> IO10 -> 10k -> GND
+  # IO16 (held at 3.3 V, see switch:) -> 10k -> IO10 -> 10k -> GND   (4 Dec: moved off the full 3V3 terminal)
   # Capacitor + leg -> IO10, striped - leg -> IO12
   # Clamp tip -> IO12, clamp sleeve -> GND
   # IO12 is an unconfigured post, so it is not in this file
@@ -103,25 +121,26 @@ sensor:
 
   - platform: ct_clamp
     sensor: ufh_pump_adc
-    name: "UFH Pump Current"
+    name: "UFH Controller Supply Current"
     id: ufh_pump_current
     sample_duration: 1000ms
     update_interval: never
     accuracy_decimals: 3
     filters:
       - multiply: 5.0    # 1V RMS = 5A. Refine against a known load.
-      # Noise floor: below 0.05 A is idle noise, report 0. Set from the pump-off reading.
+      # 4 Dec: the clamp is on the HCC80R SUPPLY (controller + actuators + pump), not the pump core.
+      # Noise floor lowered 0.05 -> 0.01 A so the actuator-only level stays visible. Re-set from data.
       - lambda: |-
-          return (x < 0.05f) ? 0.0f : x;
+          return (x < 0.01f) ? 0.0f : x;
       - delta: 0.005
 
   # ===========================================================
-  # UFH manifold FLOW temperature (NTC)
-  # 3V3 -> 10k -> IO4 -> NTC -> GND
+  # UFH manifold FLOW temperature (NTC)  - flow bar, left end
+  # 3V3 -> 10k -> IO6 -> NTC -> GND (4 Dec: moved from IO4 to IO6 for terminal space; cap IO6 -> post -> GND if fitted)
   # B3977 (confirmed for these probes, doc 01). Strap to the pipe with paste, foam-lagging tape over.
   # ===========================================================
   - platform: adc
-    pin: GPIO4
+    pin: GPIO6
     id: ufh_flow_adc
     attenuation: 12db
     update_interval: 500ms
@@ -198,92 +217,54 @@ sensor:
     filters:
       - delta: 0.1
 
-  # ===========================================================
-  # UFH PRIMARY flow IN from the boiler, before the mixing valve (NTC)   NOT FITTED YET
-  # 3V3 -> 10k -> IO6 -> NTC -> GND, 100 nF IO6 to GND
-  # Fit the 10k and 100 nF now: with no probe the guard reads open circuit and
-  # the entity shows unknown. Fit the probe later, no reflash needed.
-  # ===========================================================
-  - platform: adc
-    pin: GPIO6
-    id: primary_flow_adc
-    attenuation: 12db
-    update_interval: 500ms
-    internal: true
-    filters:
-      - median:
-          window_size: 5
-          send_every: 4
-          send_first_at: 4
+  # 4 Dec 18:12: primary flow (GPIO4) DISABLED until the probe arrives: with nothing on IO4 the pin floats
+  # and read a false ~77-79 °C. To enable: fit the probe + a 3.3k pull-up (3V3 -> IO4), uncomment this block
+  # and set resistor: 3.3kOhm.
+# # ===========================================================
+# # UFH PRIMARY flow IN from the boiler, before the mixing valve (NTC)   NOT FITTED YET
+# # 4 Dec: moved to IO4 (flow probe took IO6). 3V3 -> 10k (fitted) -> IO4 -> NTC -> GND; planned 3.3k with the probe
+# # Fit the 10k and 100 nF now: with no probe the guard reads open circuit and
+# # the entity shows unknown. Fit the probe later, no reflash needed.
+# # ===========================================================
+# - platform: adc
+#   pin: GPIO4
+#   id: primary_flow_adc
+#   attenuation: 12db
+#   update_interval: 500ms
+#   internal: true
+#   filters:
+#     - median:
+#         window_size: 5
+#         send_every: 4
+#         send_first_at: 4
 
-  - platform: resistance
-    id: primary_flow_ohm
-    sensor: primary_flow_adc
-    configuration: DOWNSTREAM
-    resistor: 10kOhm
-    internal: true
-    filters:
-      # open circuit (probe missing) or short: report unknown, not a false temperature
-      - lambda: |-
-          if (x > 200000.0f || x < 100.0f) return NAN;
-          return x;
+# - platform: resistance
+#   id: primary_flow_ohm
+#   sensor: primary_flow_adc
+#   configuration: DOWNSTREAM
+#   resistor: 10kOhm   # 4 Dec: IO4 already has a 10k fitted. When the probe arrives: swap it for 3.3k AND change this to 3.3kOhm
+#   internal: true
+#   filters:
+#     # open circuit (probe missing) or short: report unknown, not a false temperature
+#     - lambda: |-
+#         if (x > 200000.0f || x < 100.0f) return NAN;
+#         return x;
 
-  - platform: ntc
-    sensor: primary_flow_ohm
-    name: "UFH Primary Flow In Temperature"
-    id: primary_flow_temperature
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    calibration:
-      b_constant: 3977
-      reference_temperature: 25°C
-      reference_resistance: 10kOhm
-    filters:
-      - delta: 0.1
+# - platform: ntc
+#   sensor: primary_flow_ohm
+#   name: "UFH Primary Flow In Temperature"
+#   id: primary_flow_temperature
+#   unit_of_measurement: "°C"
+#   accuracy_decimals: 1
+#   calibration:
+#     b_constant: 3977
+#     reference_temperature: 25°C
+#     reference_resistance: 10kOhm
+#   filters:
+#     - delta: 0.1
 
-  # ===========================================================
-  # UFH PRIMARY return OUT to the boiler (NTC)   NOT FITTED YET
-  # 3V3 -> 10k -> IO7 -> NTC -> GND, 100 nF IO7 to GND
-  # Fit the 10k and 100 nF now: with no probe the guard reads open circuit and
-  # the entity shows unknown. Fit the probe later, no reflash needed.
-  # ===========================================================
-  - platform: adc
-    pin: GPIO7
-    id: primary_return_adc
-    attenuation: 12db
-    update_interval: 500ms
-    internal: true
-    filters:
-      - median:
-          window_size: 5
-          send_every: 4
-          send_first_at: 4
-
-  - platform: resistance
-    id: primary_return_ohm
-    sensor: primary_return_adc
-    configuration: DOWNSTREAM
-    resistor: 10kOhm
-    internal: true
-    filters:
-      # open circuit (probe missing) or short: report unknown, not a false temperature
-      - lambda: |-
-          if (x > 200000.0f || x < 100.0f) return NAN;
-          return x;
-
-  - platform: ntc
-    sensor: primary_return_ohm
-    name: "UFH Primary Return Out Temperature"
-    id: primary_return_temperature
-    unit_of_measurement: "°C"
-    accuracy_decimals: 1
-    calibration:
-      b_constant: 3977
-      reference_temperature: 25°C
-      reference_resistance: 10kOhm
-    filters:
-      - delta: 0.1
-
+  # 4 Dec: primary return probe (GPIO7) removed: it reads the same water as the manifold return.
+  # IO7 is now free (an unused 10k pull-up on it is harmless).
   - platform: template
     name: "UFH Manifold ΔT (Flow − Return)"
     id: ufh_delta_t
@@ -306,20 +287,39 @@ sensor:
     name: "ESP32 Understairs Uptime"
 
 
+text_sensor:
+  # 4 Dec 2026: what the HCC80R supply current says, in bands (provisional; re-set from a day of data):
+  #   below 0.03 A  -> Standby (controller only, nothing calling)
+  #   0.03-0.20 A   -> Actuators open, pump off (zones opening/holding, pump not yet running)
+  #   0.20 A and up -> Pump running
+  - platform: template
+    name: "UFH Controller State"
+    id: ufh_controller_state
+    update_interval: 10s
+    lambda: |-
+      if (!id(ufh_pump_current).has_state() || isnan(id(ufh_pump_current).state)) return {"Unknown"};
+      float a = id(ufh_pump_current).state;
+      if (a < 0.03f) return {"Standby"};
+      if (a < 0.20f) return {"Actuators open, pump off"};
+      return {"Pump running"};
+
 binary_sensor:
   - platform: status
     name: "ESP32 Understairs Online"
 
   # Thresholds are PROVISIONAL. Set them just above the idle noise reading once wired.
-  - platform: template
-    name: "Cooker On"
-    lambda: |-
-      return id(cooker_current).has_state() && id(cooker_current).state > 1.0;
+  # Cooker On: DISABLED with the cooker clamp (not fitted). Threshold provisional.
+  # - platform: template
+  #   name: "Cooker On"
+  #   lambda: |-
+  #     return id(cooker_current).has_state() && id(cooker_current).state > 1.0;
 
   - platform: template
     name: "UFH Pump Running"
     lambda: |-
-      return id(ufh_pump_current).has_state() && id(ufh_pump_current).state > 0.10;
+      // 4 Dec: HCC80R supply clamp. Pump ~0.36 A on top of the actuators (~0.01 A each, up to ~0.1 A).
+      // Provisional: above 0.20 A = pump running. Re-set from a day of data.
+      return id(ufh_pump_current).has_state() && id(ufh_pump_current).state > 0.20;
 
   # Plausibility: mixed UFH flow above 60 °C means the mixing valve or HCC80R high limit
   # isn't doing its job (or the probe is on the wrong pipe). Provisional threshold.

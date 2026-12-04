@@ -4,32 +4,34 @@
 
 ## Why a second board here
 The **underfloor heating (UFH) plant** (mixing valve, UFH pump, 6-zone manifold, and the Honeywell **HCC80R** UFH controller with its **HCS80** 3-zone expansion) sits in the understairs closet, as does the **consumer unit**. A board there can monitor:
-- the UFH pump, with a current clamp on the pump's live core inside the HCC80R wiring centre (corrected 3 Dec: it was shown at the consumer unit, but the pump shares a circuit there)
+- the UFH controller and pump, with a current clamp on the HCC80R's supply (fitted 4 Dec; the pump's own core had no room for the clamp, so it reads controller + actuators + pump)
 - the cooker circuit, with a clamp at the consumer unit (the oven isolator goes straight into a back box, so there's no accessible cable at the oven). Consumer-unit work is for the electrician: the incoming tails stay live with the main switch off.
 - the UFH flow and return temperatures after the mixing valve
 - (proposed) UFH manifold pressure, for leak isolation
 - plus BLE proxy and scanner duties for that part of the house
 
 ## Status
-**Firmware rebuilt 3 Dec with the guards below; first wiring and commissioning 4 Dec** (manifold flow/return NTCs, pump clamp at the HCC80R, USB-C power from a hall socket along the skirting and door frame, as there's no socket in the closet). The cooker clamp waits for the electrician.
+**Commissioned 4 Dec 2026.** Manifold flow and return NTCs (100 nF each), a 5 A clamp on the whole HCC80R supply, USB-C power from a hall socket. Live in Home Assistant as `sensor.understairs_*` / `binary_sensor.understairs_*`, with its own alert package ([`ufh_manifold.yaml`](../config/homeassistant/packages/ufh_manifold.yaml)) and card. The primary flow probe (ordered) and the cooker clamp (electrician) are commented out in the firmware until fitted. Details: the 4 Dec addendum below.
 
-When the board was first flashed with **nothing attached**, it reported plausible-looking values: about 4.3-4.5 A "cooker", 0.83-0.85 A "pump", and a 68.6/62.9 °C manifold with a 4.3-7.2 K ΔT. Those were **floating-input readings**. Unconnected ADC pins pick up noise, and the ct_clamp and NTC maths turn it into convincing numbers. Lesson: **never trust a reading until the sensor is connected and checked against a known value.** Guards are added below.
+When the board was first flashed with **nothing attached**, it reported plausible-looking values: about 4.3-4.5 A "cooker", 0.83-0.85 A "pump", and a 68.6/62.9 °C manifold with a 4.3-7.2 K ΔT. Those were **floating-input readings**. Unconnected ADC pins pick up noise, and the ct_clamp and NTC maths turn it into convincing numbers. Lesson: **never trust a reading until the sensor is connected and checked against a known value.** It happened again on 4 Dec: an unwired GPIO4 read 77-105 °C and an open cooker input 0.31 A, so both are now disabled in the firmware until their sensors are fitted.
 
 ## Points
 
 | Point | GPIO | Sensor | Circuit | Status |
 |---|---|---|---|---|
-| UFH pump current | GPIO10 (cap anchor GPIO12) | **SCT013-005** (5 A = 1 V RMS) | 3V3-10k-GPIO10-10k-GND bias; clamp → 10 µF → bias node | Firmware ✅ · clamp on the pump live core in the HCC80R (4 Dec) |
-| UFH pump running | derived | - | Current > 0.10 A | Firmware ✅ |
-| Cooker circuit current | GPIO2 (cap anchor) | **SCT013-030** (30 A = 1 V RMS) | Same bias/coupling network | Firmware ✅ · clamp at the CU: electrician |
-| Cooker on | derived | - | Current > 1.0 A | Firmware ✅ |
-| UFH flow temperature (mixed) | GPIO4 | NTC 10k B3977 strap-on | 3V3-10k-GPIO4-NTC-GND + 100 nF | Firmware ✅ · probe placement to decide |
-| UFH return temperature | GPIO5 | NTC 10k B3977 strap-on | as above | Firmware ✅ · probe placement to decide |
-| UFH ΔT | derived | - | Flow − return | Firmware ✅ |
-| UFH primary flow in (from the boiler, before the mixing valve) | **GPIO6** | NTC 10k B3977 strap-on (TT0P, C3 curve) | as above; pull-up and 100 nF fitted now | Firmware ✅ · probe ordered 3 Dec |
-| UFH primary return out | GPIO7 | - | pre-wired only | Not planned: reads the same water as the manifold return (see below) |
-| **UFH manifold pressure** (proposed) | **GPIO1** | 0-5 bar 0.5-4.5 V transducer (same type as the boiler's) | Sensor-10k-GPIO1-20k-GND | 📐 Proposed |
-| Board health, BLE scanner | - | - | - | ✅ |
+| HCC80R supply current (controller + actuators + pump) | GPIO10 (cap anchor GPIO12) | **SCT013-005** (5 A = 1 V RMS) | IO16 (held high, 3.3 V) -10k- GPIO10 -10k- GND bias; clamp → 10 µF → bias node | ✅ 4 Dec · pump ~0.36 A, actuators ~0.01 A each |
+| HCC80R state / UFH pump running | derived | - | Standby < 0.03 A · actuators open, pump off < 0.20 A · pump running ≥ 0.20 A (provisional) | ✅ 4 Dec |
+| Cooker circuit current | GPIO2 (cap anchor GPIO40) | **SCT013-030** (30 A = 1 V RMS) | 3V3 → IO38 post -10k- GPIO2 -10k- GND | Disabled in firmware · clamp at the CU: electrician |
+| UFH manifold flow (mixed) | **GPIO6** | NTC 10k B3977 strap-on | 3V3-10k-GPIO6-NTC-GND + 100 nF | ✅ 4 Dec |
+| UFH manifold return | GPIO5 | NTC 10k B3977 strap-on | as above | ✅ 4 Dec |
+| UFH ΔT | derived | - | Flow − return, every 10 s | ✅ |
+| UFH manifold flow too hot | derived | - | Flow > 60 °C | ✅ |
+| UFH primary flow in (from the boiler, before the mixing valve) | **GPIO4** | NTC 10k B3977 (TT0P, C3) | 3V3-**3.3k**-GPIO4-NTC-GND (hotter water) | Disabled until the probe arrives |
+| UFH primary return out | - | - | - | Dropped: reads the same water as the manifold return |
+| **UFH manifold pressure** (proposed) | **GPIO1** | 0-5 bar 0.5-4.5 V transducer | Sensor-10k-GPIO1-20k-GND | 📐 Proposed |
+| Board health, BLE proxy | - | - | Uptime, Wi-Fi signal; passive BLE proxy | ✅ |
+
+**Posts:** IO12, IO15, IO16 (driven high as a 3.3 V terminal), IO38 and IO40 are used as wiring junctions; IO15/IO12/IO38/IO40 must never be configured in the firmware.
 
 Free ADC1 pins after the proposal and the primary probes: GPIO3, 8 and 9.
 
@@ -95,3 +97,36 @@ The UFH loop is part of the **same sealed primary system** as the boiler, so in 
 4. Pump clamp in the HCC80R (isolator off, times noted).
 5. Flash the new firmware, check each NTC against the manifold dial thermometers, and set the pump clamp's noise floor from a pump-off reading.
 
+## Addendum (4 Dec 2026): commissioning, first readings and what uses them
+
+**As wired.**
+- **Probes:** manifold flow on GPIO6 and return on GPIO5, strapped to the manifold bar ends with paste and foam tape, 10k pull-ups and 100 nF on each. The flow probe moved from GPIO4 to GPIO6 because the GPIO4 terminal had no room; GPIO4 keeps a 3.3k pull-up for the primary flow probe.
+- **Clamp:** the 5 A clamp went round the HCC80R's incoming live, not the pump's core (no room inside the case; the lid isn't quite flush, a junction box with a pump-only clamp is on the list). So it reads the controller, the actuators (~0.01 A each) and the pump (~0.34-0.37 A). The sensor was renamed **"UFH Controller Supply Current"** to say so, and a text sensor turns it into bands.
+- **A spare GPIO as a 3.3 V terminal:** the 3V3 terminals were full, so IO16 is driven high (`switch` gpio, `ALWAYS_ON`, internal) and feeds the top resistor of the clamp's bias divider (~0.17 mA). The ct_clamp maths removes the DC bias, so its exact value doesn't matter.
+
+**First readings (4 Dec evening).**
+
+| Time | Flow | Return | ΔT | HCC80R | Note |
+|---|---|---|---|---|---|
+| 18:11 | 31.3 | 31.0 | 0.1 | 0.358 A | probes just fitted |
+| 18:14 | 48.7 | 30.2 | 17.9 | 0.366 A | first call: cold floor takes a lot of heat |
+| 18:25 | 45.5 | 35.2 | 10.2 | 0.373 A | floor warming |
+| 19:34 | 48-50 | 35 | 13-15 | 0.37-0.39 A | steady call |
+
+- The manifold flow rises within a minute of a UFH call and holds about **45-50 °C** while the boiler flow is 54-66 °C: the mixing valve works.
+- UFH calls were 11-12 min each (UFH relay IN7 and the RAMSES relay agree).
+- With the pump off the strap-on probes drift to the cupboard temperature, so everything that judges heat delivery is gated on the pump running.
+
+**Home Assistant side.**
+- **Entity IDs** came up as a mix of `esp32_understairs_*_2` and `hall_esp32_understairs_*` names (the board had been offline for weeks). They were renamed in one go through the entity registry's websocket API ([`tools/understairs_entity_rename.py`](../tools/understairs_entity_rename.py): dry run first, refuses to delete anything still reporting), which keeps history and long-term statistics. ESPHome had already removed the entities the board no longer reports.
+- **Package [`ufh_manifold.yaml`](../config/homeassistant/packages/ufh_manifold.yaml):** highest zone demand; manifold flow and ΔT recorded only while pumping; pump run time today and duty over 24 h; flow maximum over 24 h; too-hot count; five alerts (flow > 60 °C for 2 min with the pump on; pump not running 10 min into a call; pump on and UFH calling for 20 min with the manifold below 30 °C; a probe with no reading for 10 min; board offline 15 min), all behind `input_boolean.alerts_ufh_manifold`.
+- **Existing alerts** ([doc 15](15-alerts.md)): the short-cycling alert and "zone calling but not warming" now carry the manifold readings; the 21:30 digest gains a UFH line.
+- **Card:** [`ufh-manifold-card.yaml`](../config/homeassistant/dashboards/ufh-manifold-card.yaml), the entities plus 24 h graphs of the temperatures (fixed 20-80 °C), the calls/pump/burner, and the six zone demands.
+- **Analysis:** [`tools/ufhan.py`](../tools/ufhan.py) prints a 5-minute timeline and a per-call table (flow rise, peak, ΔT, amps, burner minutes, boiler flow, lag to +2 K) from the recorder, read-only.
+
+**Lessons.**
+- A spare GPIO driven high is a tidy extra 3.3 V terminal for a few milliamps.
+- ESPHome builds the unique ID from the entity name: renaming a sensor in the YAML creates a new entity. Name things right before the first flash, or rename only in Home Assistant afterwards.
+- The bias network and the NTC pull-ups make an empty input look like a real sensor. Disable a block until its sensor is fitted.
+
+**Next:** re-set the current bands and the pump threshold from a full day of data; the first full-day analysis (floor warm-up time against the schedules, pump against the UFH relay, gas when only the underfloor calls); the primary flow probe (mixing fraction); the pump-only clamp; a terminal strip for the resistors and capacitors.
