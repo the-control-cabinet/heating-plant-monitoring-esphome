@@ -122,3 +122,9 @@ Existing automations kept separate: the RAMSES gateway down/restart/reconnect al
 - **21:30 digest, two new lines:** *Hot water* (measured mains temperature, energy stored above the cold feed, used and reheated today, from `cold_mains.yaml` in [mains-water-metering-modbus-rtu](https://github.com/the-control-cabinet/mains-water-metering-modbus-rtu)) and *UFH* (pump hours today and duty over 24 h, manifold flow maximum, last flow-return difference while pumping, too-hot count).
 - **Gas vs expected corrected (3 Dec 21:57):** the 24 h outside mean was change-weighted (`mean`) and was off by up to ~2 K high or 4.5 K low; now `average_step` (time-weighted). Past statistics were recomputed ([doc 20](20-gas-use-vs-weather-and-condensing.md)). `plant_trends.yaml` v7 also returns no value instead of the text "none".
 - Total: **30 alerts** (24 in the alerts package, the inlet floor drift alert, 5 UFH manifold alerts).
+
+## Addendum (4-5 Dec 2026): digest split, leak report
+
+- **The 21:30 digest stopped arriving** once the Hot water and UFH lines were added: the iOS push payload limit. Split into two notifications, "Heating today" and **"Water and UFH today"** ([`tools/digest_split.py`](../tools/digest_split.py)); both verified on the phone.
+- **Daily leak report** (not an alert): from [`leak_tracking.yaml`](../config/homeassistant/packages/leak_tracking.yaml) after each nightly reading (doc 04). Guarded so a reload or restart can't send it.
+- Still **30 alerts**. The UFH "too hot" alert now has a known cause (doc 10): expect it on single-zone calls until the manifold bypass is fitted.

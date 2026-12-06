@@ -119,3 +119,10 @@ From 22 Nov ~17:50 the Landing radiator was back on its HR92 and the **master en
 3. **Flow temperature test** after the pump trial (the CH knob also sets the cylinder reheat flow; cylinders must still reach 60 °C).
 4. **Radiator balancing, then a stepped towel rail trim** (added 3 Dec; [doc 20](20-gas-use-vs-weather-and-condensing.md#addendum-3-dec-2026-what-the-november-changes-did)): lower the return without losing the short-cycling gains.
 5. **Automatic bypass** (plumber), then the radiator valve heads re-powered and the upstairs relay rebound as a heating zone valve; then Home Assistant / OpenTherm control.
+
+## 12. Which bypass fixes what (5 Dec 2026)
+
+- **Radiator-only short cycling: largely fixed** by the open towel rail (median burn 1.8 → 6.0 min) and boiler pump P1 (one burn per radiator call on 28 Nov). The automatic bypass makes it permanent and allows Stage 2.
+- **The automatic bypass (control room) can't fix the manifold.** It links boiler flow and return upstream of the mixing fitting, so none of its flow reaches the loops; the UFH pump circulates its own circuit.
+- **A manifold differential bypass fixes the low-flow overshoot** but not UFH-only cycling: during those burns the UFH pump is often stopped, and a bypass adds flow, not load (the 19-22 Nov open-loop test showed the same). UFH-only cycling and the hub's run-on are control problems: **Stage 3**.
+- **Parked trial (after the leak blocks):** the Utility loop held open (actuator removed) as an interim manifold bypass; judge single-zone mornings on the manifold probes and the Utility temperature; end it when the bypass is fitted.

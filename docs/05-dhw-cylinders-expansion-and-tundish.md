@@ -226,3 +226,8 @@ No contact faults.
 - **Peaks after reheats: left 3.5-3.9 bar, right 3.4-3.9 bar**, all below the 4.1 bar watch level and far from the expansion relief valve's 6 bar. No sign of a flat vessel on either side.
 
 **Right tundish: 7 events in 10 days** (24 Nov 07:21, 25 Nov 07:18, 26 Nov 03:12, 26 Nov 18:13, 29 Nov 12:21, 2 Dec 17:28, 3 Dec 05:58) with the inlet at **0.78-3.67 bar**. Several fall during or at the end of right reheats or morning draws, at pressures the valve should hold easily. So it's **not over-pressure**: the right expansion relief valve's seat (or the T&P relief valve's) is passing. Left: none. Plumber: inspect and twist-test the right expansion relief valve, and the T&P relief valve if that doesn't stop it.
+
+## Addendum (5-6 Dec 2026): weekend windows, a 32-minute right discharge
+
+- **Weekend morning windows extended to 11:30** (5 Dec) because showers run later at weekends: the 10:30 cut left a cylinder at ~40 °C until the evening. The right cylinder (downstairs hub) took it on 5 Dec (valve 11:28-11:35); the left (upstairs hub) only from 6 Dec (it sat at 45-47.5 °C all Saturday afternoon). Both reached 60-61 °C after the evening reheats.
+- **Right tundish: a 32-minute discharge ending ~13:40 on 5 Dec**; running total 11 events. Inlet 3.48 bar against ~2.45 expected at the cylinders. Still the right expansion relief valve passing; moved up the plumber brief.

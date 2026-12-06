@@ -1,0 +1,110 @@
+# =========================================================
+# Heating leak tracking - one data point per day, kept in long-term statistics
+# Home Assistant package: /config/packages/leak_tracking.yaml   Created 5 Dec 2026.
+#
+# Why: HA keeps only ~10 days of state history, which limited the 5 Dec look-back to 5 clean days.
+# These sensors have state_class, so their values stay in long-term statistics indefinitely, and a
+# morning notification lists the day's loss beside what drives it (Hall calling, UFH relay, burner, outside).
+# Uses the existing nightly tracker sensor.boiler_pressure_nightly_26c (attribute loss_bar_per_day).
+# v3 (5 Dec 21:35): hours rounded in the report and attributes.
+# v2 (5 Dec 17:25): the report ignores reloads/restarts (fires only within 10 min of a new nightly reading).
+# Reloads: Template entities, History stats, Statistics, Automations.
+# =========================================================
+
+template:
+  - binary_sensor:
+      - name: "UFH Hall Calling"
+        unique_id: ufh_hall_calling
+        default_entity_id: binary_sensor.ufh_hall_calling
+        icon: mdi:heating-coil
+        state: "{{ states('sensor.ufh_zone_demand_hall') | float(0) > 0 }}"
+
+  # Updates each time the nightly tracker records (return crossing 26 C, or the 03:45 fallback)
+  - trigger:
+      - trigger: state
+        entity_id: sensor.boiler_pressure_nightly_26c
+    sensor:
+      - name: "Heating Leak Rate"
+        unique_id: heating_leak_rate
+        default_entity_id: sensor.heating_leak_rate
+        unit_of_measurement: "bar/d"
+        state_class: measurement
+        icon: mdi:water-minus
+        state: >
+          {% set v = state_attr('sensor.boiler_pressure_nightly_26c', 'loss_bar_per_day') %}
+          {{ v | float | round(3) if is_number(v) else none }}
+        attributes:
+          hall_calling_h: "{{ states('sensor.ufh_hall_calling_24h') | float(0) | round(2) }}"
+          ufh_relay_h: "{{ states('sensor.ufh_relay_on_24h') | float(0) | round(2) }}"
+          burner_h: "{{ states('sensor.boiler_burner_on_24h') | float(0) | round(2) }}"
+          outside_mean: "{{ states('sensor.outside_temperature_mean_24h') }}"
+
+sensor:
+  - platform: history_stats
+    name: "UFH Hall Calling 24h"
+    unique_id: ufh_hall_calling_24h
+    entity_id: binary_sensor.ufh_hall_calling
+    state: "on"
+    type: time
+    end: "{{ now() }}"
+    duration:
+      hours: 24
+
+  - platform: history_stats
+    name: "UFH Relay On 24h"
+    unique_id: ufh_relay_on_24h
+    entity_id: binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay
+    state: "on"
+    type: time
+    end: "{{ now() }}"
+    duration:
+      hours: 24
+
+  - platform: history_stats
+    name: "Boiler Burner On 24h"
+    unique_id: boiler_burner_on_24h
+    entity_id: binary_sensor.control_room_esp32_control_room_boiler_burner_on
+    state: "on"
+    type: time
+    end: "{{ now() }}"
+    duration:
+      hours: 24
+
+  - platform: statistics
+    name: "Outside Temperature Mean 24h"
+    unique_id: outside_temperature_mean_24h
+    entity_id: sensor.back_garden_outdoor_temp_sensor_temperature
+    state_characteristic: mean
+    max_age:
+      hours: 24
+    sampling_size: 5000
+    precision: 1
+
+automation:
+  - id: heating_leak_daily_report
+    alias: "Heating leak: daily report"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.heating_leak_rate
+        not_from:
+          - "unavailable"
+          - "unknown"
+    conditions:
+      - condition: template
+        value_template: "{{ is_number(states('sensor.heating_leak_rate')) }}"
+      # Only when the nightly tracker has just recorded (ignores reloads/restarts that restore the old value)
+      - condition: template
+        value_template: >
+          {% set r = state_attr('sensor.boiler_pressure_nightly_26c', 'recorded_at') %}
+          {{ r is not none and (now() - as_datetime(r)).total_seconds() < 600 }}
+    actions:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "Heating leak (last 24 h)"
+          message: >
+            Loss {{ states('sensor.heating_leak_rate') }} bar/day.
+            Hall calling {{ states('sensor.ufh_hall_calling_24h') | float(0) | round(1) }} h, UFH relay
+            {{ states('sensor.ufh_relay_on_24h') | float(0) | round(1) }} h, burner
+            {{ states('sensor.boiler_burner_on_24h') | float(0) | round(1) }} h,
+            outside {{ states('sensor.outside_temperature_mean_24h') }} °C.

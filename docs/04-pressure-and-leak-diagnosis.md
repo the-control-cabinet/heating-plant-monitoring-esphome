@@ -296,3 +296,38 @@ The loss came back the day the underfloor was reopened, which settles that the l
 - **Night 2 (to 5 Dec) decides:** about 0 to −0.005 → the Hall loop; about −0.02 → part of it; about −0.044 → not the Hall loop. Other loops' tails cross under the hall from the manifold, so a "part" result keeps those in play.
 
 **The Hall's two thermostats differ by ~1 K, and it isn't a fault.** The Sonoff display (further in) reads +0.98 K above the Evohome sensor by the front door (mean over 254 h, sd 0.21; +0.95 not heating, +1.08 heating). Wind has no effect; outdoor temperature only a little (+0.15 K per 4 °C colder); 141 front-door openings made no measurable change 15 min later. Conclusion: **position** (cool door end, warm manifold end, confirmed by hand on the floor), with a small conduction loss through the door. Draught-proofing the door is a comfort job, not an energy one. Evohome controls the Hall on the cooler reading.
+
+## Addendum (5-6 Dec 2026): Hall test verdict "part", what an override really tests, and the next design
+
+**Night 2 (4 to 5 Dec, Hall shut all day):** 1.046 → **1.028 bar** = **0.018 bar/day**, against 0.035-0.044 with every loop in use. **Verdict: part.** Normalised by hours of underfloor running (the UFH relay), so a quieter Hall can't explain it:
+
+| Interval | Loss (bar) | UFH relay h | Loss per relay hour | Note |
+|---|---|---|---|---|
+| 29 → 30 Nov | 0.035 | 6.1 | 0.0058 | full underfloor |
+| 2 → 3 Dec | 0.044 | 5.2 | 0.0085 | full underfloor (control) |
+| 3 → 4 Dec | 0.027 | 6.7 | 0.0040 | Hall shut from 09:22 |
+| 4 → 5 Dec | 0.018 | 6.3 | 0.0028 | Hall shut all day |
+
+Running hours didn't fall, yet the loss per hour fell by about 60 % ([`tools/lossnorm.py`](../tools/lossnorm.py)).
+
+**What the Hall test actually tested (corrected 5 Dec).** The flow meters can't shut a loop, so the Hall was closed by its **actuator alone** (a permanent 12 °C override). That closes the return end only: the loop stays **connected at system pressure, just cold and still**. So the Hall's share of the loss is a leak that needs **heat or flow** (a joint or seal that weeps when hot, or the valve insert under the actuator). A leak **at rest** in any loop can't be found with actuator overrides, which is why a Dining/Family override test was dropped.
+
+**Looking back ([`tools/leakhist.py`](../tools/leakhist.py)).** Home Assistant keeps ~10 days of state history, so the look-back starts on 25 Nov with only five clean full-underfloor days:
+- The fully isolated day (1 → 2 Dec) lost **0.001 bar**: nothing outside the manifold and loops leaks at rest (zone valve, primary pipes, pump group, boiler side).
+- **Outside temperature is the strongest driver** (r −0.64): colder days, more heating, more loss. Weather-matched, full-underfloor days at 5.7-7.1 °C lost 0.031-0.054; the Hall-off day at 6.2 °C lost 0.020, about half.
+- Within the five days Hall hours didn't explain the spread (r ≈ 0); 25 → 26 Nov (0.129) is an outlier (the boiler pump change that night).
+- **Night 3 (5 → 6 Dec, Hall shut, mild day ~9 °C):** 1.028 → 1.000 = **0.028**. Three Hall-off days average ~0.024 against ~0.044.
+
+**Working picture:** an older leak **at rest** of about 0.02 bar/day in the manifold or loops (it was there in summer with the heating off; 13-17 Nov ran at 0.025-0.03), plus a **heat-related Hall share** that roughly doubled the loss from 18 Nov (advanced load scaling was switched off on 17 Nov, giving the Hall more hours).
+
+**Next design (from 6 Dec):**
+1. **Hall on/off blocks**, two days each so the second morning is clean: Hall normal Sun 6 + Mon 7 (override cancelled 6 Dec 10:18), Hall 12 °C Tue 8 + Wed 9; readings Tue 8 and Thu 10 at 03:45; decide on a second pair on 10 Dec. Same-week on/off days cancel most of the weather.
+2. **A daily data point that outlives the 10-day history:** [`leak_tracking.yaml`](../config/homeassistant/packages/leak_tracking.yaml) stores the daily leak rate as a long-term statistic with Hall calling hours, UFH relay hours, burner hours and the outside mean, and sends a morning report. v2: the report fires only within 10 min of a new nightly reading (a Template entities reload restored the trigger sensor and sent a false report); v3: hours rounded.
+3. **A manifold pressure transducer** (0.5-4.5 V, 0-80 psi, G1/4, as the boiler one) on the **return-bar drain cock**, inside the main valves ([photo](images/manifold-transducer-location.jpg)), wired to the understairs board (GPIO7, 20k/20k divider, 10 µF + 100 nF at the sensor, 100 nF at the pin). With both main valves shut, the manifold and loops are a sealed volume with **no expansion vessel**, so a leak at rest shows in hours, not days. Never seal it through a heating call. Fitting: the drain cock outlet is a parallel hose-union thread sealed on a flat washer (measured 27.7 mm over the crests); a 3/4" female × 1/4" female coupling with a flat seat, a hose washer at the drain cock, and a bonded seal at the transducer face. A tapered thread wedges after a turn or two and can't reach the washer, so the test fit is "4+ turns by hand". The permanent home is a 1/4" BSP tapping in the new end fitting when the plumber fits the manifold bypass.
+4. **Plumber:** drain the manifold, pressure-test the Hall loop off the manifold (test caps, hand pump, ~6 bar, settle and re-pump), **hot as well as cold**, and the other loops while drained.
+5. **Look and measure:** pin moisture meter along the Hall and W.C. grout; the W.C. floor and pan boxing (a leak near the soil pipe could drain away unseen); a thermal camera during a Hall call; at the end of the blocks, the Hall valve insert pin under its actuator (O-ring seals weep with movement).
+
+**Lessons.**
+- An actuator override is not isolation: it stops heat and flow, not pressure.
+- Keep the evidence in long-term statistics; the state history is only ~10 days.
+- One night is noise (±0.01 bar); design tests that compare like days, or buy sensitivity (a sealed volume with no vessel).

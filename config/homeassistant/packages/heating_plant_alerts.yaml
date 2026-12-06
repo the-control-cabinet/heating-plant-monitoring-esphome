@@ -1132,5 +1132,10 @@ automation:
             Leak tracker: {{ np if is_number(np) else na }} bar at 26 °C return{% if is_number(nl) %} (loss {{ nl }} bar/day){% endif %}.
             {% set gpd = states('sensor.gas_per_degree_day') %}
             {% set gve = states('sensor.gas_vs_expected') %}Gas vs expected ({{ state_attr('sensor.gas_per_degree_day','gas_day') }}): {{ ('%+d' | format(gve | float | int)) if is_number(gve) else na }} kWh (actual {{ state_attr('sensor.gas_vs_expected','actual_kwh') }}, expected {{ state_attr('sensor.gas_vs_expected','expected_kwh') }}; {{ gpd if is_number(gpd) else na }} kWh per degree-day).
+      - service: notify.mobile_app_jamess_iphone
+        data:
+          title: "Water and UFH today"
+          message: >
+            {% set na = 'n/a' %}
             {% set mw = states('sensor.mains_water_temperature') %}{% set hs = states('sensor.hot_water_energy_stored') %}{% set hu = states('sensor.hot_water_energy_used_today') %}{% set hr = state_attr('sensor.hot_water_energy_used_today', 'reheated_today') %}Hot water: mains {{ mw if is_number(mw) else na }} °C; stored {{ hs if is_number(hs) else na }} kWh, used today {{ hu if is_number(hu) else na }} kWh{% if is_number(hr) %}, reheated {{ hr }} kWh{% endif %}.
             {% set pr = states('sensor.ufh_pump_run_time_today') %}{% set pd = states('sensor.ufh_pump_duty_24h') %}{% set fx = states('sensor.ufh_manifold_flow_max_24h') %}{% set dtp = states('sensor.ufh_manifold_delta_t_while_pumping') %}{% set th = states('sensor.ufh_manifold_too_hot_events_today') | int(0) %}UFH: pump {{ (pr | float | round(1)) if is_number(pr) else na }} h today ({{ (pd | float | round(0) | int) if is_number(pd) else na }} % of 24 h), manifold flow max {{ fx if is_number(fx) else na }} °C, last pumping difference {{ dtp if is_number(dtp) else na }} K{% if th > 0 %}, TOO HOT {{ th }} times{% endif %}.

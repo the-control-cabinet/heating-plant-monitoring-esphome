@@ -1,8 +1,10 @@
-# understairs-monitor.yaml (device understairs-monitor, "ESP32 Understairs"). As flashed 4 Dec 2026 ~19:00.
+# understairs-monitor.yaml (device understairs-monitor, "ESP32 Understairs"). As flashed 6 Dec 2026 10:15 (v3).
 # Commissioned 4 Dec: manifold flow NTC on GPIO6, return on GPIO5 (10k pull-ups, 100 nF), 5 A clamp on the
 # WHOLE HCC80R supply (controller + actuators + pump) on GPIO10. Primary flow probe (GPIO4, 3.3k) and the
-# cooker clamp (GPIO2, electrician) are commented out until fitted. Home Assistant entity IDs were renamed to
-# sensor./binary_sensor.understairs_* (tools/understairs_entity_rename.py); see docs/10.
+# cooker clamp (GPIO2, electrician) are commented out until fitted. Entity IDs: sensor./binary_sensor.understairs_*.
+# v2 (5 Dec): clamp states from 48 h of data (Pump off / Pump running), pump-running delayed_off 15 s (single-sample
+# 0.000 A dropouts), manifold probe plausibility 0-90 °C (a 118.9 °C spike). v3 (5 Dec): "Actuators opening"
+# (0.08-0.20 A with the pump off = thermal actuators warming before the HCC80R's pump delay ends). See docs/10.
 
 esphome:
   name: understairs-monitor
@@ -105,7 +107,7 @@ sensor:
 
   # ===========================================================
   # UFH PUMP current - SCT013-005 (5A = 1V RMS)   LEFT side
-  # Clamp goes round the single LIVE core to the pump, inside the HCC80R wiring centre
+  # Clamp is on the HCC80R SUPPLY live (controller + actuators + pump), inside the HCC80R wiring centre
   # (local isolator OFF while fitting). Not at the consumer unit.
   # IO16 (held at 3.3 V, see switch:) -> 10k -> IO10 -> 10k -> GND   (4 Dec: moved off the full 3V3 terminal)
   # Capacitor + leg -> IO10, striped - leg -> IO12
@@ -174,6 +176,10 @@ sensor:
       reference_temperature: 25°C
       reference_resistance: 10kOhm
     filters:
+      # 5 Dec: plausibility (a 118.9 °C single spike Fri 17:50 was a glitch): drop readings outside 0-90 °C
+      - lambda: |-
+          if (x > 90.0f || x < 0.0f) return {};
+          return x;
       - delta: 0.1
 
   # ===========================================================
@@ -215,6 +221,10 @@ sensor:
       reference_temperature: 25°C
       reference_resistance: 10kOhm
     filters:
+      # 5 Dec: plausibility (a 118.9 °C single spike Fri 17:50 was a glitch): drop readings outside 0-90 °C
+      - lambda: |-
+          if (x > 90.0f || x < 0.0f) return {};
+          return x;
       - delta: 0.1
 
   # 4 Dec 18:12: primary flow (GPIO4) DISABLED until the probe arrives: with nothing on IO4 the pin floats
@@ -299,8 +309,11 @@ text_sensor:
     lambda: |-
       if (!id(ufh_pump_current).has_state() || isnan(id(ufh_pump_current).state)) return {"Unknown"};
       float a = id(ufh_pump_current).state;
-      if (a < 0.03f) return {"Standby"};
-      if (a < 0.20f) return {"Actuators open, pump off"};
+      // 5 Dec bands (48 h): 0.04-0.06 A = controller (+ actuators, ~0.005 A each: not separable) ; 0.32-0.42 A = pump.
+      // 5 Dec 18:52: 0.08-0.20 A with the pump off = actuators warming up (seen 0.117 A ~1 min before the pump
+      // started at 0.402 A). Steady open actuators (~0.005 A each) stay invisible in the 0.04-0.06 A floor.
+      if (a < 0.08f) return {"Pump off"};
+      if (a < 0.20f) return {"Actuators opening"};
       return {"Pump running"};
 
 binary_sensor:
@@ -317,9 +330,12 @@ binary_sensor:
   - platform: template
     name: "UFH Pump Running"
     lambda: |-
-      // 4 Dec: HCC80R supply clamp. Pump ~0.36 A on top of the actuators (~0.01 A each, up to ~0.1 A).
-      // Provisional: above 0.20 A = pump running. Re-set from a day of data.
+      // 5 Dec: 0.20 A confirmed from 48 h of bands (0.04-0.06 off, 0.32-0.42 pump). The HCC80R's pump relay
+      // switches the pump (manual 6.4), so this follows the HCC80R outputs, not the UFH relay.
       return id(ufh_pump_current).has_state() && id(ufh_pump_current).state > 0.20;
+    filters:
+      # 5 Dec: single-sample 0.000 dropouts (44 in 48 h) made 5-8 s false stops; ignore stops shorter than 15 s
+      - delayed_off: 15s
 
   # Plausibility: mixed UFH flow above 60 °C means the mixing valve or HCC80R high limit
   # isn't doing its job (or the probe is on the wrong pipe). Provisional threshold.

@@ -130,3 +130,32 @@ The UFH loop is part of the **same sealed primary system** as the boiler, so in 
 - The bias network and the NTC pull-ups make an empty input look like a real sensor. Disable a block until its sensor is fitted.
 
 **Next:** re-set the current bands and the pump threshold from a full day of data; the first full-day analysis (floor warm-up time against the schedules, pump against the UFH relay, gas when only the underfloor calls); the primary flow probe (mixing fraction); the pump-only clamp; a terminal strip for the resistors and capacitors.
+
+## Addendum (5-6 Dec 2026): overshoot, current bands, the pump follows the HCC80R, and the Evohome coupling
+
+**Overshoot ([`tools/overshoot.py`](../tools/overshoot.py), [`tools/slug.py`](../tools/slug.py)).** 14 of 18 pump runs peaked above 55 °C (24 h max 62.6 °C; "TOO HOT" 6 times on 5 Dec). The mixing valve is not mis-set: with 4+ zones it settles at 48-53 °C. Two causes, both needing a hot boiler flow:
+- **Low flow through the mixing valve:** single-zone calls (one or two loops, e.g. optimum start at 04:33) held **59-61 °C** for 23 min at a 65-68 °C boiler flow. A thermostatic mixer can't control at very low flow.
+- **Restart slug:** in the cross fitting under the pump, boiler flow in (via the mixing valve) and boiler return out are joined. With the UFH pump stopped and the zone valve open, hot water circulates under the pump; the next pump start pushes it past the probe in the first minute. Seen live on 5 Dec 19:45: relay on, pump off, manifold flow 22.6 → 33.4 °C with no flow, return unchanged. The data test (stops with the relay on: early peak 54.4 °C vs 40.8 °C) is confounded by boiler flow, which tracks the relay; the live reading is the cleaner evidence.
+- Radiators were also calling in 12 of 14 overshoots, so "UFH-only call" was ruled out.
+
+**Current bands (48 h, [`tools/bands.py`](../tools/bands.py)).** Two clean bands: **0.04-0.06 A** (controller, plus actuators at ~0.005 A each, not separable) and **0.32-0.42 A** (pump); the 0.20 A threshold is right. 44 single-sample 0.000 A dropouts made 5-8 s false stops. A brief **0.08-0.20 A** band appears with the pump off when several thermal actuators warm up (0.117 A, then the pump at 0.402 A a minute later).
+
+**The pump follows the HCC80R, not the UFH relay.** Relay on with 1-2 actuators: median 0.056 A (pump mostly off); relay off with 5-7 actuators: 0.35 A (pump on). The HCC80R manual: the pump starts "with a time delay" when a zone is active and stops "as soon as all the valves are closed"; the pump cable runs into the HCC80R box. **Saturday 5 Dec:** relay on 4.4 h but the pump ran in only 2.1 h of it (48 %); pump on with the relay off 3.4 h (cold circulation; flow fell 53 → 34 °C at one point). **Night of 5 Dec:** every UFH zone demand was 0 from 22:19, yet the downstairs hub held the UFH relay demand at 19 % and cycled the relay ~4 min every 20 min until 00:09, after its UFH valve demand finally updated to 0 at 23:51: ~1 h 45 min of boiler calls with no room asking. These are the **Stage 3 baseline**.
+
+**Why (research, 5 Dec; detail in the Evohome repo [B9](https://github.com/the-control-cabinet/evohome-heating-controls-ramses-integration/blob/main/docs/B9-ufh-and-radiator-behaviour.md)).** Standalone, the HCC80R switches its boiler relay "depending on the valve setting", in step with its pump. Under Evohome the central controller "calculates the heat demand and communicates it to the boiler relay", moderating the HCC80R's demand on its own cycle (3/h, 5 min minimum, the steep F9 curve: 55 % zone demand became 19 % valve demand on 5 Dec). Honeywell's diagrams assume hydraulic decoupling (bypasses, low-loss header) to absorb the gaps; this system has none yet. Rebinding the UFH BDR91 to the HCC80R is not documented under Evohome and was not pursued.
+
+**No manifold bypass** (photos, 27 and 30 Nov): bar ends carry only an air vent and a drain cock each; the pump group has the pump, a thermometer, the red/blue main valves and the mixing valve. A fixed-speed (I/II/III) pump with a thermostatic mixer and nine actuated loops is the case where suppliers fit a differential bypass; it was likely missed at the original install and exposed by Evohome/HCC80R cycling and optimum start.
+
+**What fixes what:**
+
+| Problem | Fix |
+|---|---|
+| Low-flow overshoot | Manifold differential bypass (plumber, ~0.2-0.3 bar opening); parked interim: hold the Utility loop open (actuator off) after the leak blocks |
+| Restart slug, UFH short burns, hub run-on | Stage 3: Home Assistant decides the UFH relay from the HCC80R's own outputs |
+| Radiator-only short cycling | Towel rail now, automatic bypass permanently (doc 18) |
+
+**Firmware v2/v3 (5 Dec, flashed 6 Dec 10:15):** states Pump off / **Actuators opening** (0.08-0.20 A) / Pump running; pump-running `delayed_off: 15s`; manifold probes drop readings outside 0-90 °C (a 118.9 °C spike). **Pump settings:** UFH pump III → CP1 trial **withdrawn** (loop ΔT 12-21 K at full speed already means too little flow; CP1 would cut it further); mixing valve 45 °C trial stays parked (it fixes neither cause). A power meter (PZEM-004T) to see each actuator was considered and dropped (it needs a 230 V connection at the HCC80R spur).
+
+**Lessons.**
+- Five-minute averages smear a stop-start pump into fake intermediate currents; judge bands from raw readings.
+- Two controllers sharing demand figures but not timing will drift apart; the plumbing has to absorb it, or one controller has to decide.

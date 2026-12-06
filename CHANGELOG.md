@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0] - 2026-12-06 (batch 29)
+- **Leak (doc 04):** Hall test verdict "part" (0.018 bar/day shut, ~60 % less per UFH relay hour); an actuator override is not isolation (the Hall share needs heat or flow); look-back to 25 Nov (isolated day 0.001, weather r −0.64, weather-matched halving); night 3 0.028; Hall on/off blocks 6-10 Dec; manifold transducer and sealed test; plumber loop test hot and cold. New package `leak_tracking.yaml` (daily leak rate as a long-term statistic, morning report, reload-safe, rounded). Tools `lossnorm.py`, `leakhist.py`, `sun6.py`.
+- **Underfloor (doc 10, 18):** overshoot causes (low flow on single-zone calls, restart slug), current bands, the pump follows the HCC80R, Saturday's relay/pump mismatch and the hub's run-on (Stage 3 baseline), the Evohome coupling research, no manifold bypass, what each bypass fixes, CP1 trial withdrawn, Utility open-loop trial parked, annotated manifold photo. Firmware `understairs-monitor.yaml` v3 (flashed 6 Dec). Tools `overshoot.py`, `bands.py`, `slug.py`, `whyfire.py`.
+- **Alerts (doc 15):** digest split into two notifications (iOS payload limit; `heating_plant_alerts.yaml` updated, `tools/digest_split.py`); leak report.
+- **Hot water (doc 05):** weekend windows to 11:30 on both hubs; a 32-minute right tundish discharge (11 events).
+- README (status, where it stands, three findings), journal, commissioning tracker.
+
 ## [0.21.0] - 2026-12-04 (batch 28)
 - **Understairs board commissioned:** firmware as flashed (manifold flow GPIO6 / return GPIO5, clamp on the whole HCC80R supply renamed "UFH Controller Supply Current" with a state text sensor, IO16 as a 3.3 V terminal, cooker and primary flow blocks disabled until fitted). New package `ufh_manifold.yaml` (5 alerts, while-pumping temperatures, pump hours/duty, flow max), card `ufh-manifold-card.yaml`, tools `ufhan.py` and `understairs_entity_rename.py`. Doc 10 rewritten (status, points, 4 Dec addendum), doc 08 row 12.
 - **Alerts package:** manifold readings in the short-cycling and "zone not warming" alerts; digest Hot water and UFH lines (doc 15). 30 alerts.
