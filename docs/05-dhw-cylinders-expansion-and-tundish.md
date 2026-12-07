@@ -231,3 +231,29 @@ No contact faults.
 
 - **Weekend morning windows extended to 11:30** (5 Dec) because showers run later at weekends: the 10:30 cut left a cylinder at ~40 °C until the evening. The right cylinder (downstairs hub) took it on 5 Dec (valve 11:28-11:35); the left (upstairs hub) only from 6 Dec (it sat at 45-47.5 °C all Saturday afternoon). Both reached 60-61 °C after the evening reheats.
 - **Right tundish: a 32-minute discharge ending ~13:40 on 5 Dec**; running total 11 events. Inlet 3.48 bar against ~2.45 expected at the cylinders. Still the right expansion relief valve passing; moved up the plumber brief.
+
+## Addendum (6 Dec 2026): standing loss, reheat pressures, and what the right side really needs
+
+**Standing loss (bottom probe, 23:00-05:00, [`tools/sun6late.py`](../tools/sun6late.py)).** Left **0.15-0.17 K/h**, right **0.43-0.51 K/h**: the right loses about 3× faster. This is the before-figure for the lagging below.
+
+**Is the right relief valve passing overnight? ([`tools/rightcyl.py`](../tools/rightcyl.py)).** No: the right inlet pressure is flat overnight (3.52-3.72 bar; two dips to ~2.25 bar match the left, so they're draws), the bottom-probe drops are regular reporting steps, and there was only one right discharge in four nights (Wed 05:58-06:19, at the 06:00 reheat).
+
+**Reheat pressures, left vs right (26 Nov-6 Dec, [`tools/reheatp.py`](../tools/reheatp.py)).** Both cylinders behave the same: during a reheat the inlet pressure climbs to **~3.5-3.8 bar** and then **holds** (flat for hours, often overnight) until a draw resets it. The right's smaller median rise (+0.22 vs +1.12 bar) is only because it often starts a reheat already at ~3.5 bar, trapped from the last one with fewer draws between.
+
+What that shows:
+- **The right pressure reducing valve's check valve holds**: trapped pressure would otherwise bleed back towards the mains. The right's "~1 bar high" is trapped expansion, not valve creep (correcting a same-evening note).
+- **The vessels only start taking water at 3.5 bar** (their pre-charge, the manufacturer's figure). The pressure reducing valves are marked 3.5 bar, but the incoming mains is only ~2.9 bar, so the cylinders settle at ~2.5 bar ([1 Dec addendum](#addendum-1-dec-2026-what-the-inlet-pressures-show-and-why-the-vessels-sit-idle)). Every reheat therefore pushes ~+1 bar before a vessel acts.
+- **The right expansion relief valve is faulty**: the right tundish ran at ~3.57 bar (29 Nov 12:20) and at the 05:58 reheat, far below its 6 bar rating.
+
+**Heat creeping up the right cold inlet** (long noticed by hand, more than on the left). The cold inlet joins near the bottom of the cylinder, which is at ~55-60 °C after a full reheat. At rest, hot water rises up the inlet pipe and cooler water sinks back (convection inside the pipe), and each reheat pushes warm water up the inlet towards the vessel tee. It explains part of the right's faster standing loss; probe seating is the other suspect.
+
+**Plumber brief (revised):**
+1. Right: **replace the expansion relief valve**; check the pressure reducing valve's setting only.
+2. **Lagging on both cylinders** (no pipework re-routing): the first ~1 m of every connection (cold inlet back through the vessel tee to the inlet group, the leg to the vessel, hot outlet), 19-25 mm wall, ending ~0.5 m past where the pipe turns cold. A heat-trap fitting only if the plumber judges it suitable with the vessel on the same leg.
+3. **Vessel pre-charge:** either set to the real working pressure (~2.5 bar) so the vessels act from cold, or leave at the manufacturer's 3.5 bar and accept the +1 bar rise; plumber and manufacturer to confirm.
+
+**Check after lagging:** the right's overnight loss should fall towards the left's; if it barely moves, look at the right probe's seating.
+
+**Lessons.**
+- Pressure that holds flat after a reheat proves the check valve; a falling one would have indicted it.
+- A vessel pre-charged above the working pressure does nothing until the water reaches it.

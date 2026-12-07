@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0] - 2026-12-07 (batch 30)
+- **Leak (doc 04):** block 1 first reading (Hall on, 0.053 bar/day vs 0.018-0.028 shut); quiet-spell regression (`tools/coolpts.py`): ~7× more loss per UFH hour with the Hall calling, not yet firm, artefact terms explained; Hall dose 7 Dec; transducer pin GPIO1.
+- **Cylinders (doc 05):** standing loss left 0.15-0.17 vs right 0.43-0.51 K/h; reheat pressures hold flat (check valves fine); right expansion relief valve lifts at ~3.6 bar; inlet heat creep is convection; plumber brief revised (relief valve, lagging both sides, vessel pre-charge vs working pressure). Tools `rightcyl.py`, `reheatp.py`.
+- **Underfloor (doc 10):** pump 10 s after the actuators, RAMSES update rates, overlap 57 % with the Hall on, overshoot share 5.5 → 1.6 %, IO7 note corrected. Tool `sun6eve.py`.
+- **Gas (doc 20):** condensing share baseline 62-73 %, gas during the Hall test, °F statistics housekeeping. Tool `sun6late.py`.
+- README (where it stands, status rows), journal.
+
 ## [0.22.0] - 2026-12-06 (batch 29)
 - **Leak (doc 04):** Hall test verdict "part" (0.018 bar/day shut, ~60 % less per UFH relay hour); an actuator override is not isolation (the Hall share needs heat or flow); look-back to 25 Nov (isolated day 0.001, weather r −0.64, weather-matched halving); night 3 0.028; Hall on/off blocks 6-10 Dec; manifold transducer and sealed test; plumber loop test hot and cold. New package `leak_tracking.yaml` (daily leak rate as a long-term statistic, morning report, reload-safe, rounded). Tools `lossnorm.py`, `leakhist.py`, `sun6.py`.
 - **Underfloor (doc 10, 18):** overshoot causes (low flow on single-zone calls, restart slug), current bands, the pump follows the HCC80R, Saturday's relay/pump mismatch and the hub's run-on (Stage 3 baseline), the Evohome coupling research, no manifold bypass, what each bypass fixes, CP1 trial withdrawn, Utility open-loop trial parked, annotated manifold photo. Firmware `understairs-monitor.yaml` v3 (flashed 6 Dec). Tools `overshoot.py`, `bands.py`, `slug.py`, `whyfire.py`.

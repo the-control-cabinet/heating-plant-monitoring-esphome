@@ -101,3 +101,10 @@ Share of burner time with the return below 55 °C (pipe sensor, so relative): 24
 - **Net gas:** still no measurable change.
 
 **So radiator balancing comes before a lower flow (62-63 °C).** Balancing lowers the return at the radiators and should *lengthen* burns; a lower flow temperature alone would shorten them further and also slows the last degrees of a cylinder reheat ([doc 14](14-hot-water-stratification.md)). Order: balancing → towel rail trim → 62-63 °C trial. Burns per day are watched (3-5 Dec excluded: Hall loop test).
+
+## Addendum (6 Dec 2026): condensing share and gas during the Hall test
+
+From [`tools/sun6late.py`](../tools/sun6late.py):
+- **Condensing share** (return below 55 °C while firing): 62-73 % on most days since 26 Nov (1 Dec 50 %, radiators and hot water only, underfloor isolated). This is the baseline for the 62-63 °C flow trial.
+- **Gas vs outside:** 28 Nov 135 kWh at 4.3 °C, 29 Nov 142 at 6.8, 30 Nov 90 at 10.1, 1 Dec 58 at 13.9 (underfloor isolated), 2 Dec 132 at 9.1 (floor recovering), 3 Dec 141 at 3.4, 4 Dec 142 at 5.9, 5 Dec 97 at 8.4. No visible gas effect from shutting the Hall.
+- Housekeeping: the outdoor temperature's long-term statistics show means of 36-57, so they're stored in °F although the sensor reads °C (a unit mismatch to fix in Developer tools → Statistics).

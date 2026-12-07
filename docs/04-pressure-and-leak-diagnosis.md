@@ -331,3 +331,35 @@ Running hours didn't fall, yet the loss per hour fell by about 60 % ([`tools/los
 - An actuator override is not isolation: it stops heat and flow, not pressure.
 - Keep the evidence in long-term statistics; the state history is only ~10 days.
 - One night is noise (±0.01 bar); design tests that compare like days, or buy sensitivity (a sealed volume with no vessel).
+
+## Addendum (6-7 Dec 2026): block 1, the first Hall-on reading, a quiet-spell regression and a Hall dose
+
+**Block 1 (Hall back on from 6 Dec 10:18).** The first reading after reopening the Hall, a partial day:
+
+| Night ending | Hall | Loss (bar/day, 26 °C-corrected) | Outside mean |
+|---|---|---|---|
+| Sat 5 Dec 03:45 | 12 °C override | 0.018 | ~6 °C |
+| Sun 6 Dec 03:45 | 12 °C override | 0.028 | ~9 °C |
+| **Mon 7 Dec 03:45** | **On from 10:18** (calling 5.1 h) | **0.053** | 8.4 °C |
+
+The highest of the series, on a mild day, within a day of reopening the Hall: the Hall share is back. One partial day; Tue 8 Dec is the first clean full Hall-on day, then block 2 (Hall 12 °C) from Tue 09:00.
+
+**Quiet-spell regression ([`tools/coolpts.py`](../tools/coolpts.py)).** Instead of one reading at 03:45, it takes a 26 °C-corrected pressure in every spell where the system is cool and idle (burner and UFH relay off ≥ 45 min, return 18-34 °C), then splits the drop between spells over four causes: time passing, UFH relay hours with the Hall calling, UFH relay hours without it, and burner hours with the UFH off. Checked first on synthetic data with known rates (recovered them). On 14 days (n = 14):
+
+| Cause | bar per hour | ± 1 s.e. | t |
+|---|---|---|---|
+| UFH relay hour **with the Hall calling** | 0.0068 | 0.0039 | 1.8 |
+| UFH relay hour, **Hall not calling** | 0.0010 | 0.0030 | 0.3 |
+
+About 7× more loss per hour with the Hall calling: the same direction as the blocks, but **not yet statistically firm** (only 9.4 Hall relay-hours in 14 days). Two terms are artefacts: the burner-only term came out **negative** (−0.0145 bar/h, physically impossible: water is still warm after radiator and hot water burns, and a return-temperature correction doesn't fully remove it), which pushed the at-rest term up to 0.077 bar/day, against 0.001 on the fully isolated day. And the house rarely idles by day (16 spells in 14 days), so the method adds little resolution over the 03:45 reading.
+
+**Hall exposure is thin because the Hall calls when the UFH relay is off.** On 6 Dec the Hall called for 5.1 h but overlapped the UFH relay for only ~1 h: the hub's moderated UFH demand and the HCC80R drift apart ([doc 10](10-understairs-ufh-and-circuits.md)). Only the overlap heats the loop.
+
+**Hall dose (7 Dec).** To give the regression more Hall hours: Hall temporary override to **22 °C from 09:24 to 17:30** (continuous call), within block 1 so it turns up the same variable, not a new one. Read on Tue 8 Dec at 03:45 and with `coolpts.py` again. If the leak follows the Hall, Tuesday's loss should be clearly above 0.053.
+
+**Transducer:** the pin is **GPIO1** (not GPIO7 as written above; IO7 has nothing fitted). Firmware v4 is built and validated, to be flashed once the transducer is wired; it adds `sensor.understairs_ufh_manifold_pressure`.
+
+**Lessons.**
+- More readings per day only help if the system actually goes quiet by day; in December it mostly doesn't.
+- A regression term that comes out impossible (negative loss) is a modelling flag, not a finding: say so and discount the terms it contaminates.
+- Raising the dose of the suspect (a long Hall call) is often a faster test than waiting for more ordinary days.

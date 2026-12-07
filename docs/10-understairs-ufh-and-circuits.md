@@ -159,3 +159,15 @@ The UFH loop is part of the **same sealed primary system** as the boiler, so in 
 **Lessons.**
 - Five-minute averages smear a stop-start pump into fake intermediate currents; judge bands from raw readings.
 - Two controllers sharing demand figures but not timing will drift apart; the plumbing has to absorb it, or one controller has to decide.
+
+## Addendum (6 Dec 2026): pump timing, RAMSES update rates, Hall on vs off, and the transducer pin
+
+From [`tools/sun6eve.py`](../tools/sun6eve.py):
+- **"Actuators opening" leads the pump start by a median 10 s** (8-40 s, n = 15): the HCC80R's pump delay, now visible.
+- **RAMSES is too slow to steer on:** the HCC80R's relay demand updates about every 4 min, zone demands every 3-12 min, the hub's UFH valve demand ~6 min, the UFH BDR91's relay demand ~15 min. The clamp (every 2 s) is the fast signal for Stage 3.
+- **Relay/pump overlap:** 47 % on Sat (Hall shut) vs **57 %** on Sun (Hall on).
+- **UFH-only burns:** Sat 34 (median 3.7 min, 4 under 3 min), Sun 36 (4.8 min, 10 under 3 min).
+- **Manifold above 60 °C:** 5.5 % of pumping time on Sat (Hall shut) vs **1.6 %** on Sun (Hall on); one more loop open, less overshoot. That supports the low-flow cause.
+- No burner starts without a call in three days.
+
+**Transducer pin: GPIO1** (ADC1, beside the other analogue inputs). IO7 has nothing fitted (an earlier note about a 10k there was wrong). Firmware v4 adds "UFH Manifold Pressure" (×2 divider, 0.5-4.5 V → 0-5.516 bar, NaN outside 0.3-4.8 V, median 7 + 15-sample average, delta 0.002 bar); it'll be flashed and published once the transducer is wired.
