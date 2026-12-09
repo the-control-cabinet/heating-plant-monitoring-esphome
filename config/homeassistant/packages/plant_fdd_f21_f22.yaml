@@ -1,0 +1,158 @@
+# =========================================================
+# FDD rules F21 and F22 as live Home Assistant logic (alarm register A048, A049)
+# Home Assistant package: /config/packages/plant_fdd_f21_f22.yaml   Created 9 Dec 2026.
+#
+# F21 / A048  ZONE VALVE LETTING BY (per cylinder): the cylinder probe rises 0.3 K or more over 30 min while
+#   that cylinder's hot-water relay AND valve drive have been OFF for 30 min+ and the boiler is called for
+#   heating (IN1). Found first by analysis: the left cylinder warmed 0.4-1.8 K on 9 of 12 nights at
+#   04:30-06:00 with its valve unpowered. P3: one push per cylinder per day, plus a daily on-time in statistics.
+# F22 / A049  SINGLE-ZONE MANIFOLD OVERSHOOT: manifold flow above 60 °C while the UFH pump runs and at most
+#   one underfloor zone is calling. P4 (trend/log only, no push - the existing too-hot alert already
+#   notifies); its daily minutes go into long-term statistics to show the effect of a bypass or schedule change.
+# Entity IDs checked against the live system (opto inputs, Evohome cylinder probes, RAMSES zone demands).
+# Reloads: Input texts, Template entities, Statistics, History stats, Automations.
+# =========================================================
+
+sensor:
+  # 30-minute change of each cylinder probe (F21)
+  - platform: statistics
+    name: "Cylinder Left Temperature Change 30m"
+    unique_id: cylinder_left_temp_change_30m
+    entity_id: sensor.dhw_07_045307_temperature
+    state_characteristic: change
+    max_age:
+      minutes: 30
+    sampling_size: 200
+    precision: 2
+
+  - platform: statistics
+    name: "Cylinder Right Temperature Change 30m"
+    unique_id: cylinder_right_temp_change_30m
+    entity_id: sensor.dhw_07_040975_temperature
+    state_characteristic: change
+    max_age:
+      minutes: 30
+    sampling_size: 200
+    precision: 2
+
+  # Daily on-time (long-term statistics via state_class on history_stats)
+  - platform: history_stats
+    name: "Cylinder Left Let-by Today"
+    unique_id: cylinder_left_letby_today
+    entity_id: binary_sensor.cylinder_left_zone_valve_letting_by
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "Cylinder Right Let-by Today"
+    unique_id: cylinder_right_letby_today
+    entity_id: binary_sensor.cylinder_right_zone_valve_letting_by
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "UFH Single-zone Overshoot Today"
+    unique_id: ufh_single_zone_overshoot_today
+    entity_id: binary_sensor.ufh_single_zone_overshoot
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+template:
+  - sensor:
+      - name: "UFH Zones Calling"
+        unique_id: ufh_zones_calling
+        default_entity_id: sensor.ufh_zones_calling
+        icon: mdi:heating-coil
+        state_class: measurement
+        state: >
+          {{ ['dining_room','kitchen','family_room','lounge','utility_room','hall']
+             | map('regex_replace', '^', 'sensor.ufh_zone_demand_') | map('states')
+             | map('float', 0) | select('gt', 0) | list | count }}
+
+  - binary_sensor:
+      # F21 left
+      - name: "Cylinder Left Zone Valve Letting By"
+        unique_id: cylinder_left_zone_valve_letting_by
+        default_entity_id: binary_sensor.cylinder_left_zone_valve_letting_by
+        device_class: problem
+        delay_off:
+          minutes: 10
+        state: >
+          {% set vd = states.binary_sensor.control_room_esp32_control_room_opto_in5_cylinder_left_valve_drive %}
+          {% set hw = states.binary_sensor.control_room_esp32_control_room_opto_in3_hw_relay_left %}
+          {{ vd is not none and hw is not none
+             and states('sensor.cylinder_left_temperature_change_30m') | float(0) >= 0.3
+             and vd.state == 'off' and (now() - vd.last_changed).total_seconds() > 1800
+             and hw.state == 'off' and (now() - hw.last_changed).total_seconds() > 1800
+             and is_state('binary_sensor.control_room_esp32_control_room_opto_in1_boiler_call', 'on') }}
+      # F21 right
+      - name: "Cylinder Right Zone Valve Letting By"
+        unique_id: cylinder_right_zone_valve_letting_by
+        default_entity_id: binary_sensor.cylinder_right_zone_valve_letting_by
+        device_class: problem
+        delay_off:
+          minutes: 10
+        state: >
+          {% set vd = states.binary_sensor.control_room_esp32_control_room_opto_in6_cylinder_right_valve_drive %}
+          {% set hw = states.binary_sensor.control_room_esp32_control_room_opto_in4_hw_relay_right %}
+          {{ vd is not none and hw is not none
+             and states('sensor.cylinder_right_temperature_change_30m') | float(0) >= 0.3
+             and vd.state == 'off' and (now() - vd.last_changed).total_seconds() > 1800
+             and hw.state == 'off' and (now() - hw.last_changed).total_seconds() > 1800
+             and is_state('binary_sensor.control_room_esp32_control_room_opto_in1_boiler_call', 'on') }}
+      # F22
+      - name: "UFH Single-zone Overshoot"
+        unique_id: ufh_single_zone_overshoot
+        default_entity_id: binary_sensor.ufh_single_zone_overshoot
+        device_class: problem
+        delay_on:
+          minutes: 1
+        state: >
+          {{ states('sensor.understairs_ufh_manifold_flow_temperature') | float(0) > 60
+             and is_state('binary_sensor.understairs_ufh_pump_running', 'on')
+             and states('sensor.ufh_zones_calling') | int(0) <= 1 }}
+
+automation:
+  - id: plant_fdd_f21_zone_valve_letby
+    alias: "FDD F21 (A048): cylinder zone valve letting by"
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.cylinder_left_zone_valve_letting_by
+          - binary_sensor.cylinder_right_zone_valve_letting_by
+        from: "off"
+        to: "on"
+    conditions:
+      # once per cylinder per day
+      - condition: template
+        value_template: >
+          {% set key = trigger.entity_id %}
+          {{ states('input_text.fdd_f21_last_' ~ ('left' if 'left' in key else 'right')) != now().date() | string }}
+    actions:
+      - action: input_text.set_value
+        target:
+          entity_id: "input_text.fdd_f21_last_{{ 'left' if 'left' in trigger.entity_id else 'right' }}"
+        data:
+          value: "{{ now().date() | string }}"
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "F21: {{ 'left' if 'left' in trigger.entity_id else 'right' }} cylinder zone valve letting by"
+          message: >
+            Cylinder rose {{ states('sensor.cylinder_' ~ ('left' if 'left' in trigger.entity_id else 'right') ~ '_temperature_change_30m') }} K
+            in 30 min with its valve unpowered while the boiler fired for heating ({{ now().strftime('%H:%M') }}).
+            Check the zone valve's manual lever; then a head-off test (A048, P3).
+
+input_text:
+  fdd_f21_last_left:
+    name: "F21 last notified (left)"
+    max: 10
+  fdd_f21_last_right:
+    name: "F21 last notified (right)"
+    max: 10

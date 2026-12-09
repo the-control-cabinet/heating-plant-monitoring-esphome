@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.25.1] - 2026-12-09 (batch 34, repo review)
+- Config: new package `plant_fdd_f21_f22.yaml` (FDD F21 zone valve letting by, per cylinder, alarm A048; F22 single-zone manifold overshoot, A049; UFH zones-calling count; daily on-time sensors).
+- Review fixes: README short version (leak ~0.02-0.07 on a 1.2 bar basis, not heat-driven; starts per degree-day on cold vs mild days; flow 65 closed; Hall share not heat-driven); io-schedule valve abbreviation written in full; 0.23.0 cylinder entry marked as corrected.
+
 ## [0.25.0] - 2026-12-09 (batch 32, includes batch 31)
 - **Doc 04:** Hall dose didn't scale (regression Hall term → 0); 1.2 bar pressure basis (Boyle) with table; the top-up can't be backed out; joint test and mains night checks; transducer commissioning (zero, noise, +0.0022 bar/K, sealed test must be cold and steady).
 - **Doc 05:** standing-loss CORRECTION (both cylinders ~0.4-0.5 K/h, not right 3× faster); left zone valve letting by; tundish 12 days.
@@ -13,7 +17,7 @@
 
 ## [0.23.0] - 2026-12-07 (batch 30)
 - **Leak (doc 04):** block 1 first reading (Hall on, 0.053 bar/day vs 0.018-0.028 shut); quiet-spell regression (`tools/coolpts.py`): ~7× more loss per UFH hour with the Hall calling, not yet firm, artefact terms explained; Hall dose 7 Dec; transducer pin GPIO1.
-- **Cylinders (doc 05):** standing loss left 0.15-0.17 vs right 0.43-0.51 K/h; reheat pressures hold flat (check valves fine); right expansion relief valve lifts at ~3.6 bar; inlet heat creep is convection; plumber brief revised (relief valve, lagging both sides, vessel pre-charge vs working pressure). Tools `rightcyl.py`, `reheatp.py`.
+- **Cylinders (doc 05):** standing loss left 0.15-0.17 vs right 0.43-0.51 K/h; reheat pressures hold flat (check valves fine); right expansion relief valve lifts at ~3.6 bar; inlet heat creep is convection; plumber brief revised (relief valve, lagging both sides, vessel pre-charge vs working pressure). Tools `rightcyl.py`, `reheatp.py`. *(standing-loss comparison corrected in 0.25.0: both ~0.4-0.5 K/h)*
 - **Underfloor (doc 10):** pump 10 s after the actuators, RAMSES update rates, overlap 57 % with the Hall on, overshoot share 5.5 → 1.6 %, IO7 note corrected. Tool `sun6eve.py`.
 - **Gas (doc 20):** condensing share baseline 62-73 %, gas during the Hall test, °F statistics housekeeping. Tool `sun6late.py`.
 - README (where it stands, status rows), journal.
