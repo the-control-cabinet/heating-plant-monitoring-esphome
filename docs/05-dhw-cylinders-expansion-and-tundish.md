@@ -234,7 +234,7 @@ No contact faults.
 
 ## Addendum (6 Dec 2026): standing loss, reheat pressures, and what the right side really needs
 
-**Standing loss (bottom probe, 23:00-05:00, [`tools/sun6late.py`](../tools/sun6late.py)).** Left **0.15-0.17 K/h**, right **0.43-0.51 K/h**: the right loses about 3× faster. This is the before-figure for the lagging below.
+**Standing loss (bottom probe, 23:00-05:00, [`tools/sun6late.py`](../tools/sun6late.py)).** Left **0.15-0.17 K/h**, right **0.43-0.51 K/h**: the right loses about 3× faster. This is the before-figure for the lagging below. **Corrected 9 Dec:** those left nights included overnight probe rises; on clean nights both lose ~0.4-0.5 K/h ([9 Dec addendum](#addendum-9-dec-2026-correction-to-the-standing-loss-and-the-left-zone-valve-letting-by)).
 
 **Is the right relief valve passing overnight? ([`tools/rightcyl.py`](../tools/rightcyl.py)).** No: the right inlet pressure is flat overnight (3.52-3.72 bar; two dips to ~2.25 bar match the left, so they're draws), the bottom-probe drops are regular reporting steps, and there was only one right discharge in four nights (Wed 05:58-06:19, at the 06:00 reheat).
 
@@ -257,3 +257,15 @@ What that shows:
 **Lessons.**
 - Pressure that holds flat after a reheat proves the check valve; a falling one would have indicted it.
 - A vessel pre-charged above the working pressure does nothing until the water reaches it.
+
+## Addendum (9 Dec 2026): correction to the standing loss, and the left zone valve letting by
+
+**Correction.** The 6 Dec addendum said the right cylinder loses heat about 3× faster (left 0.15-0.17, right 0.43-0.51 K/h). That came from nights where the **left probe rose overnight**, which the script didn't exclude. On clean nights (no reheat, no draw; [`tools/cylloss.py`](../tools/cylloss.py)) **both lose about 0.4-0.5 K/h** (left 0.31-0.58, right 0.41-0.55). The right inlet's heat creep is real (and both cold inlets were lagged on 8 Dec), but the right isn't an outlier. First night after the lagging: left 0.51, right 0.41, no visible change yet.
+
+**Why the left probe rises: its zone valve is letting by.** On 9 of 12 nights the left probe rose 0.4-1.8 K between 04:34 and 05:57, **every time while the boiler fired for heating** (boiler call + radiator/UFH relays) with the left hot-water relay (IN3) and the left valve drive (IN5) **off**; no night-time valve drive on either cylinder in 12 nights ([`tools/leftnight.py`](../tools/leftnight.py), [`tools/wed9.py`](../tools/wed9.py)). Heated water reaches the left coil through an unpowered valve. The right shows none of this. Next: check the head's manual lever, then a head-off test overnight (stops → actuator head, a cheap DIY swap; continues → valve body, plumber).
+
+**Tundish (12 days):** right 4 discharges (29 Nov, 2, 3, 5 Dec), none since 5 Dec; left none.
+
+**Lessons.**
+- Exclude nights where a probe *rises* before computing a loss rate; a rise with no call for heat is itself a finding.
+- Cross-checking a temperature against the relay and valve inputs turns an odd curve into a fault (a valve letting by).

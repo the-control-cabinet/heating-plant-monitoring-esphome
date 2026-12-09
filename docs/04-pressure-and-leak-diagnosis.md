@@ -357,9 +357,38 @@ About 7× more loss per hour with the Hall calling: the same direction as the bl
 
 **Hall dose (7 Dec).** To give the regression more Hall hours: Hall temporary override to **22 °C from 09:24 to 17:30** (continuous call), within block 1 so it turns up the same variable, not a new one. Read on Tue 8 Dec at 03:45 and with `coolpts.py` again. If the leak follows the Hall, Tuesday's loss should be clearly above 0.053.
 
+**Dose delivered (7 Dec, [`tools/mon7.py`](../tools/mon7.py)):** Hall calling 8.1 h, relay + pump 4.8 h, the loop at **58-66 °C for 2.5 h straight** from 10:00 (a single-zone call runs the manifold near boiler flow, [doc 10](10-understairs-ufh-and-circuits.md#addendum-7-dec-2026-a-one-zone-day-proves-the-low-flow-overshoot)). The hardest the Hall loop has been worked; Tuesday's reading is the test.
+
 **Transducer:** the pin is **GPIO1** (not GPIO7 as written above; IO7 has nothing fitted). Firmware v4 is built and validated, to be flashed once the transducer is wired; it adds `sensor.understairs_ufh_manifold_pressure`.
 
 **Lessons.**
 - More readings per day only help if the system actually goes quiet by day; in December it mostly doesn't.
 - A regression term that comes out impossible (negative loss) is a modelling flag, not a finding: say so and discount the terms it contaminates.
 - Raising the dose of the suspect (a long Hall call) is often a faster test than waiting for more ordinary days.
+
+## Addendum (8-9 Dec 2026): the dose that didn't scale, pressure-normalised loss, a top-up that can't be backed out, and the transducer commissioned
+
+**The Hall dose result.** After the 8-hour Hall boost (7 Dec, 4.8 h of real heating, loop at 58-66 °C), the 03:45 reading on 8 Dec was **0.035 bar/day**, *lower* than the 0.053 of the day before. Rerunning [`tools/coolpts.py`](../tools/coolpts.py) with the dose day included, the per-hour Hall term went from 0.0068 ± 0.0039 to **−0.0001 ± 0.0022 bar (t 0.0)**. The loss does **not** scale with Hall heating hours, so the "heat-driven Hall leak" idea is refuted; a link to the Hall loop being open or shut remains.
+
+**Loss depends on system pressure (Boyle).** The boiler's expansion vessel cushion gets stiffer as pressure rises: bar lost per litre ∝ (absolute pressure)². As the system sags between top-ups the same leak reads smaller, and after a top-up it reads larger. Scaled to a 1.2 bar cold basis, × ((1.2 + 1.013)/(P + 1.013))², P = the night's 26 °C-corrected pressure:
+
+| Night ending | Hall | Pressure (26 °C) | Loss as read | Factor | 1.2 bar basis |
+|---|---|---|---|---|---|
+| Sat 5 Dec | Shut | 1.028 | 0.018 | 1.18 | 0.021 |
+| Sun 6 Dec | Shut | 1.000 | 0.028 | 1.21 | 0.034 |
+| Mon 7 Dec | On | 0.947 | 0.053 | 1.28 | 0.068 |
+| Tue 8 Dec | On (dose) | 0.912 | 0.035 | 1.32 | 0.046 |
+
+The Hall gap widens on this basis (~0.028 shut vs ~0.057 open). `leak_tracking.yaml` v4 adds `sensor.heating_leak_rate_norm` and puts both figures in the morning report. (The leak itself also slows at lower pressure; not modelled.)
+
+**The top-up (8 Dec 10:22) can't be backed out cleanly.** The step was +0.335 bar (0.952 → 1.287 raw, warm). Subtracting it gives ~0.15 bar/day for that day, not credible, because (a) the 0.0027 bar/K temperature correction is too small at higher pressure (the same Boyle stiffening) and the return probe overstates a whole system that is only partly warm, and (b) fresh water gives off dissolved air as it heats, vented over the next day or so. New cold baseline: 1.10 bar. Lesson: top up immediately after a clean reading and exclude that day.
+
+**Small checks.**
+- Drain-cock joint test (7 Dec 22:29-22:39, ~10 ml on a tissue): −0.004 bar ([`tools/jointloss.py`](../tools/jointloss.py)), below noise.
+- Mains water night minimum (00:30-05:30) **0.000 every night** 29 Nov-9 Dec ([`tools/wed9b.py`](../tools/wed9b.py)): no hidden mains leak.
+
+**Manifold transducer commissioned (7 Dec).** 10k/20k divider in a four-Wago gauge box at the sensor (as the control room), 10 µF at GPIO1, firmware v4.2. Bench zero **0.464 V** (five-minute mean; the ESP32-S3 ADC reads low), bench noise **±0.0025 bar**. The first wet test found a weeping washer joint on the drain cock's parallel thread (fix: flat clean face, thicker or fibre washer; PTFE can't seal a parallel thread). With the handle shut the reading follows the manifold temperature by **+0.0022 bar/K** (R² 0.35) with ±0.01 bar noise in place ([`tools/tue8.py`](../tools/tue8.py), [`tools/wed9b.py`](../tools/wed9b.py)). **The sealed test must run cold and steady** (heating off overnight): a valved-off manifold has no expansion vessel, so a degree of temperature change swamps a leak. Expected manifold − boiler offset from the measured heights: ~+0.5 bar (~5.2 m).
+
+**Lessons.**
+- Normalise to a reference pressure before comparing leak days across a top-up.
+- A dose test that refutes your hypothesis is still a result.

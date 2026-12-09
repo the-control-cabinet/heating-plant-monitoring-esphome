@@ -1,10 +1,19 @@
-# understairs-monitor.yaml (device understairs-monitor, "ESP32 Understairs"). As flashed 6 Dec 2026 10:15 (v3).
-# Commissioned 4 Dec: manifold flow NTC on GPIO6, return on GPIO5 (10k pull-ups, 100 nF), 5 A clamp on the
-# WHOLE HCC80R supply (controller + actuators + pump) on GPIO10. Primary flow probe (GPIO4, 3.3k) and the
-# cooker clamp (GPIO2, electrician) are commented out until fitted. Entity IDs: sensor./binary_sensor.understairs_*.
-# v2 (5 Dec): clamp states from 48 h of data (Pump off / Pump running), pump-running delayed_off 15 s (single-sample
-# 0.000 A dropouts), manifold probe plausibility 0-90 °C (a 118.9 °C spike). v3 (5 Dec): "Actuators opening"
-# (0.08-0.20 A with the pump off = thermal actuators warming before the HCC80R's pump delay ends). See docs/10.
+# understairs-monitor.yaml (device understairs-monitor, "ESP32 Understairs"). As flashed 7 Dec 2026 ~22:22 (v4.2): + UFH manifold
+# pressure transducer on GPIO1 (10k/20k divider in a gauge box), zero 0.464 V set on the bench. Live copy.
+# esp32-understairs-cupboard.yaml (device name understairs-monitor).
+# v4.2 7 Dec 22:21: manifold_zero_v 0.500 -> 0.464 (5-min mean open to air; noise ±0.0025 bar).
+# v4.1 7 Dec: bench commissioning of the manifold transducer: zero point as a substitution (set from the
+#   reading open to air), divider 10k/20k (x1.5, as the control room, finer resolution), and a TEMPORARY 'UFH Manifold Pressure Signal' voltage sensor (remove after commissioning).
+# v4 6 Dec 19:10: + UFH Manifold Pressure (GPIO1).
+# v3 5 Dec 18:55: + 'Actuators opening' state (0.08-0.20 A).
+# v2 5 Dec: clamp bands set from data (Pump off/Pump running),
+# pump-running dropout filter (delayed_off 15 s), manifold probe plausibility filter (0-90 °C).
+# Built 3 Dec 2026 from the live
+# file for first wiring and commissioning on 4 Dec. debug: removed (no heap/loop diagnostics).
+
+substitutions:
+  # Transducer output at 0 bar gauge (open to air). Nominal 0.500 V; set from the bench reading, then reflash.
+  manifold_zero_v: "0.464"   # 7 Dec 22:21: open to air, 5-min mean -0.050 bar at 0.500 = 0.4637 V
 
 esphome:
   name: understairs-monitor
@@ -104,6 +113,67 @@ sensor:
   #     - lambda: |-
   #         return (x < 0.3f) ? 0.0f : x;
   #     - delta: 0.05
+
+  # ===========================================================
+  # UFH MANIFOLD PRESSURE - 0.5-4.5 V transducer, 0-80 psi (0-5.516 bar), G1/4, 5 V supply
+  # On the return-bar drain cock (handle open), inside the main valves: reads the sealed manifold
+  # and loops when both main valves are shut (no expansion vessel there, so a leak shows in hours).
+  # Wiring (7 Dec, as the control room gauge boxes): 10k/20k divider in a 4-Wago gauge box at the sensor:
+  #   W2 green + 10k | W3 10k + cable signal, 20k | W4 GND: black + cable GND, 20k + (10 uF//100 nF -) |
+  #   W1 5V: red + (10 uF//100 nF +), cable 5V. Cable carries 0.33-3.0 V, so no raw 4.5 V reaches the board.
+  # Board: cable signal -> GPIO1; 10 uF GPIO1(+) -> GND (control-room noise lesson); cable 5V/GND to terminals.
+  # GPIO1 (ADC1, right header, nothing else fitted), chosen 6 Dec. IO7 is also free; IO4 stays reserved for the
+  # primary flow NTC.
+  # Calibrate against the boiler gauge: the manifold is lower than the boiler, so expect it to read
+  # higher by the height difference (~0.1 bar per metre). Added 6 Dec 2026 (v4).
+  # ===========================================================
+  - platform: adc
+    pin: GPIO1
+    id: ufh_manifold_pressure_adc
+    attenuation: 12db
+    update_interval: 500ms
+    internal: true
+    filters:
+      - median:
+          window_size: 7
+          send_every: 4
+          send_first_at: 4
+
+  - platform: template
+    name: "UFH Manifold Pressure"
+    id: ufh_manifold_pressure
+    unit_of_measurement: "bar"
+    device_class: pressure
+    state_class: measurement
+    accuracy_decimals: 3
+    update_interval: 2s
+    lambda: |-
+      float v = id(ufh_manifold_pressure_adc).state * 1.5f;   // undo the 10k/20k divider
+      if (isnan(v) || v < 0.30f || v > 4.80f) return NAN;      // open wire, short or out of range
+      return (v - ${manifold_zero_v}f) * 5.516f / 4.0f;        // zero from the bench, 4.0 V span = 80 psi
+    filters:
+      - sliding_window_moving_average:
+          window_size: 15
+          send_every: 5
+      - delta: 0.002
+
+  # TEMPORARY (commissioning, 7 Dec): transducer output voltage (pin x 1.5), to set manifold_zero_v and check
+  # noise. Remove this block once commissioned.
+  - platform: template
+    name: "UFH Manifold Pressure Signal"
+    id: ufh_manifold_pressure_signal
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    entity_category: diagnostic
+    accuracy_decimals: 4
+    update_interval: 2s
+    lambda: |-
+      return id(ufh_manifold_pressure_adc).state * 1.5f;
+    filters:
+      - sliding_window_moving_average:
+          window_size: 15
+          send_every: 5
 
   # ===========================================================
   # UFH PUMP current - SCT013-005 (5A = 1V RMS)   LEFT side
@@ -274,7 +344,7 @@ sensor:
 #     - delta: 0.1
 
   # 4 Dec: primary return probe (GPIO7) removed: it reads the same water as the manifold return.
-  # IO7 is now free (an unused 10k pull-up on it is harmless).
+  # IO7 is now free (nothing fitted, confirmed 6 Dec).
   - platform: template
     name: "UFH Manifold ΔT (Flow − Return)"
     id: ufh_delta_t

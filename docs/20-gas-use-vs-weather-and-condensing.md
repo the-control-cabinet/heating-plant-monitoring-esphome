@@ -108,3 +108,22 @@ From [`tools/sun6late.py`](../tools/sun6late.py):
 - **Condensing share** (return below 55 °C while firing): 62-73 % on most days since 26 Nov (1 Dec 50 %, radiators and hot water only, underfloor isolated). This is the baseline for the 62-63 °C flow trial.
 - **Gas vs outside:** 28 Nov 135 kWh at 4.3 °C, 29 Nov 142 at 6.8, 30 Nov 90 at 10.1, 1 Dec 58 at 13.9 (underfloor isolated), 2 Dec 132 at 9.1 (floor recovering), 3 Dec 141 at 3.4, 4 Dec 142 at 5.9, 5 Dec 97 at 8.4. No visible gas effect from shutting the Hall.
 - Housekeeping: the outdoor temperature's long-term statistics show means of 36-57, so they're stored in °F although the sensor reads °C (a unit mismatch to fix in Developer tools → Statistics).
+
+## Addendum (9 Dec 2026): flow 65 °C closed, KPIs since 3 Dec, and the control-room lagging
+
+**Flow 65 °C: closed as a pass.** Its qualifying cold day came on Thu 3 Dec (12.1 degree days). Radiator rooms were within ~1 K and short at most ~1.5 h, except the **Play room** (5.2 h, 1.9 K; it also appears as RAMSES zone 0b), which goes into radiator balancing. Underfloor zones ran short too, but that is the hub's moderation, not flow temperature ([`tools/now9.py`](../tools/now9.py)).
+
+**Boiler KPIs by day** ([`tools/trials9.py`](../tools/trials9.py)):
+
+| Day | DD | Burns | Starts/DD | Median burn | Under 3 min | Condensing (time) |
+|---|---|---|---|---|---|---|
+| Thu 3 Dec | 12.1 | 49 | 4.0 | 5.3 | 9 | 70 % |
+| Fri 4 | 9.5 | 51 | 5.4 | 5.9 | 17 | 62 % |
+| Sat 5 | 7.1 | 55 | 7.8 | 4.9 | 6 | 65 % |
+| Sun 6 | 6.8 | 55 | 8.1 | 4.9 | 10 | 65 % |
+| Mon 7 (Hall dose) | 7.9 | 56 | 7.1 | 5.6 | 11 | 43 % |
+| Tue 8 | 6.8 | 41 | 6.0 | 4.9 | 9 | 65 % |
+
+Starts per degree day look worse on mild days (fixed hot-water and short underfloor burns over fewer degree days). Condensing fell from 77-80 % (28 Nov-2 Dec, underfloor isolated) to 62-70 % with the underfloor back: single-zone underfloor calls return hot water. Boiler flow peaks at 69-70 °C against the 65 °C setpoint (on/off overshoot before cut-out).
+
+**Control-room lagging (3 Dec):** after a burn the boiler return now cools **7.0 K in 20 min instead of 8.5 K** (median; 17 gaps before, 12 after), about 18 % slower. The room-temperature comparison is for the 13 Dec review.

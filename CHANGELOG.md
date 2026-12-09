@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.25.0] - 2026-12-09 (batch 32, includes batch 31)
+- **Doc 04:** Hall dose didn't scale (regression Hall term → 0); 1.2 bar pressure basis (Boyle) with table; the top-up can't be backed out; joint test and mains night checks; transducer commissioning (zero, noise, +0.0022 bar/K, sealed test must be cold and steady).
+- **Doc 05:** standing-loss CORRECTION (both cylinders ~0.4-0.5 K/h, not right 3× faster); left zone valve letting by; tundish 12 days.
+- **Doc 10:** single-zone rule table; Dining alone 54-153 min every morning; condensing cost; decision item.
+- **Doc 20:** flow 65 °C closed (pass); KPIs since 3 Dec; control-room lagging return cool-down.
+- Config: `understairs-monitor.yaml` v4.2 (transducer), `leak_tracking.yaml` v4 (1.2 bar basis). Tools: tue8, sweep8, cylloss, leftnight, wed9, wed9b, trials9, now9, jointloss; coolpts updated. README, journal.
+
+## [0.24.0] - 2026-12-07 (batch 31)
+- **Doc 10:** a one-zone day proves the low-flow overshoot (189 min above 60 °C, peak 65.8 °C within 1-2 K of boiler flow; control returns when other zones join); calling vs relay vs pump; boiler on a one-zone call; the room's response. Tools `mon7.py`, `hallcurve.py`.
+- **Doc 04:** the Hall dose delivered. Journal and README.
+
 ## [0.23.0] - 2026-12-07 (batch 30)
 - **Leak (doc 04):** block 1 first reading (Hall on, 0.053 bar/day vs 0.018-0.028 shut); quiet-spell regression (`tools/coolpts.py`): ~7× more loss per UFH hour with the Hall calling, not yet firm, artefact terms explained; Hall dose 7 Dec; transducer pin GPIO1.
 - **Cylinders (doc 05):** standing loss left 0.15-0.17 vs right 0.43-0.51 K/h; reheat pressures hold flat (check valves fine); right expansion relief valve lifts at ~3.6 bar; inlet heat creep is convection; plumber brief revised (relief valve, lagging both sides, vessel pre-charge vs working pressure). Tools `rightcyl.py`, `reheatp.py`.

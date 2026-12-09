@@ -6,9 +6,16 @@
 # These sensors have state_class, so their values stay in long-term statistics indefinitely, and a
 # morning notification lists the day's loss beside what drives it (Hall calling, UFH relay, burner, outside).
 # Uses the existing nightly tracker sensor.boiler_pressure_nightly_26c (attribute loss_bar_per_day).
+# v4 (8 Dec): + "Heating Leak Rate (1.2 bar basis)". The pressure drop from a given water loss depends on the
+#   system pressure: the expansion vessel's air cushion follows Boyle's law, so bar lost per litre rises
+#   with (absolute pressure)^2. As the system sags between top-ups the same leak reads smaller, and after a
+#   top-up it reads larger. This sensor scales each day's loss to a 1.2 bar (cold) basis:
+#   loss x ((1.2 + 1.013) / (P + 1.013))^2, P = that night's 26 C-corrected pressure. It does NOT include the
+#   leak itself slowing at lower pressure (unknown exponent, a further ~10-20 % over 0.3 bar), and holds
+#   only while the pressure stays above the boiler vessel's pre-charge.
 # v3 (5 Dec 21:35): hours rounded in the report and attributes.
 # v2 (5 Dec 17:25): the report ignores reloads/restarts (fires only within 10 min of a new nightly reading).
-# Reloads: Template entities, History stats, Statistics, Automations.
+# Reloads: Template entities, Automations (v4).
 # =========================================================
 
 template:
@@ -38,6 +45,25 @@ template:
           ufh_relay_h: "{{ states('sensor.ufh_relay_on_24h') | float(0) | round(2) }}"
           burner_h: "{{ states('sensor.boiler_burner_on_24h') | float(0) | round(2) }}"
           outside_mean: "{{ states('sensor.outside_temperature_mean_24h') }}"
+          pressure_26c: "{{ states('sensor.boiler_pressure_nightly_26c') }}"
+
+      - name: "Heating Leak Rate 1.2 bar Basis"
+        unique_id: heating_leak_rate_norm
+        default_entity_id: sensor.heating_leak_rate_norm
+        unit_of_measurement: "bar/d"
+        state_class: measurement
+        icon: mdi:water-minus-outline
+        state: >
+          {% set v = state_attr('sensor.boiler_pressure_nightly_26c', 'loss_bar_per_day') %}
+          {% set p = states('sensor.boiler_pressure_nightly_26c') %}
+          {% if is_number(v) and is_number(p) and p | float > 0.3 %}
+            {{ (v | float * ((1.2 + 1.013) / (p | float + 1.013)) ** 2) | round(3) }}
+          {% else %}{{ none }}{% endif %}
+        attributes:
+          pressure_26c: "{{ states('sensor.boiler_pressure_nightly_26c') }}"
+          factor: >
+            {% set p = states('sensor.boiler_pressure_nightly_26c') %}
+            {{ (((1.2 + 1.013) / (p | float + 1.013)) ** 2) | round(3) if is_number(p) and p | float > 0.3 else none }}
 
 sensor:
   - platform: history_stats
@@ -103,7 +129,8 @@ automation:
         data:
           title: "Heating leak (last 24 h)"
           message: >
-            Loss {{ states('sensor.heating_leak_rate') }} bar/day.
+            Loss {{ states('sensor.heating_leak_rate') }} bar/day
+            ({{ states('sensor.heating_leak_rate_norm') }} at 1.2 bar basis, pressure {{ states('sensor.boiler_pressure_nightly_26c') }}).
             Hall calling {{ states('sensor.ufh_hall_calling_24h') | float(0) | round(1) }} h, UFH relay
             {{ states('sensor.ufh_relay_on_24h') | float(0) | round(1) }} h, burner
             {{ states('sensor.boiler_burner_on_24h') | float(0) | round(1) }} h,

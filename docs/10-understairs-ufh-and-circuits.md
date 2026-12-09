@@ -171,3 +171,43 @@ From [`tools/sun6eve.py`](../tools/sun6eve.py):
 - No burner starts without a call in three days.
 
 **Transducer pin: GPIO1** (ADC1, beside the other analogue inputs). IO7 has nothing fitted (an earlier note about a 10k there was wrong). Firmware v4 adds "UFH Manifold Pressure" (×2 divider, 0.5-4.5 V → 0-5.516 bar, NaN outside 0.3-4.8 V, median 7 + 15-sample average, delta 0.002 bar); it'll be flashed and published once the transducer is wired.
+
+## Addendum (7 Dec 2026): a one-zone day proves the low-flow overshoot
+
+On 7 Dec the Hall was the only underfloor zone calling for most of the day (a weekday, other zones set back), held at 22 °C from 09:24 to 17:30 for the leak dose ([`tools/mon7.py`](../tools/mon7.py), [`tools/hallcurve.py`](../tools/hallcurve.py)).
+
+**Calling vs heating.** The Hall called for 8.1 h; the UFH relay was on for 5.5 h of it (68 %) and relay + pump together for 4.8 h. Other zones joined for 1.8 h in the afternoon and evening.
+
+**Overshoot, one loop's flow:**
+- **09:48-12:56, 189 minutes continuously above 60 °C, peak 65.8 °C**, with the boiler flow at 66-67 °C: the manifold ran within 1-2 K of the boiler. With one loop's flow the thermostatic mixer barely mixes.
+- 55 % of the day's pumping time above 60 °C, 12 % above 65 °C; 17 too-hot events; 24 h max 66.0 °C.
+- Once other zones joined, control came back: only 1-4 minute bursts above 60 °C.
+- That is the low-flow cause shown cleanly (5 Dec had only inferred it), and exactly the case a manifold differential bypass fixes.
+
+**Boiler on a one-zone call:** 29 burns, median 5.6 min, 4 under 3 min; boiler flow max 69.8 °C.
+
+**The room (detail in the Evohome repo [B9](https://github.com/the-control-cabinet/evohome-heating-controls-ramses-integration/blob/main/docs/B9-ufh-and-radiator-behaviour.md)):** +0.44 K per hour of real heating after a ~1 h lag; from 13:00 the Hall's demand sat at 68-70 % but real heating fell to ~15 %, so it stalled at 21.2 °C, 0.8 K short; after the boost it held 21.2-21.3 °C for over an hour with no heat (screed storage).
+
+**Lessons.**
+- A single-zone call is the worst case for a thermostatic mixer with no bypass; test the worst case on purpose when you can.
+- Calling time, relay time and pump time are three different numbers; only their overlap heats the floor.
+
+## Addendum (8-9 Dec 2026): the single-zone rule, and Dining's solo mornings
+
+**Overshoot vs zones calling** (8 Dec, Hall shut; [`tools/tue8.py`](../tools/tue8.py)):
+
+| Zones asking while pumping | Pumping time | Above 60 °C |
+|---|---|---|
+| 1 | 0.8 h | 12 % |
+| 2 | 1.1 h | 0 % |
+| 3+ | 3.8 h | 0 % |
+
+All four overshoot episodes that day (04:53-05:41, peak 62.1 °C, boiler flow 65-66 °C) were **Dining alone**. The thermostatic mixer overshoots only on single-zone flow, whichever zone it is.
+
+**Dining starts alone every morning** ([`tools/now9.py`](../tools/now9.py)): optimum start brings it on at **04:33-04:36** (05:50 on a mild day), Family at 05:09-07:12, Kitchen and Hall about 06:33. **Dining calls alone for 54-153 minutes each morning**, causing the daily overshoot and a share of the short underfloor burns. It is also still 0.4-0.8 K under its 19.5 °C target at 08:00.
+
+**Efficiency cost.** Condensing share of burn time was 43 % on the one-zone boost day (7 Dec) against 62-74 % otherwise ([`tools/sweep8.py`](../tools/sweep8.py)): single-zone flow returns hot water to the boiler.
+
+**Decision item (after the leak blocks, one change at a time):** end the Play room 19 °C trial (started for the stairs draught into Dining; effect not measurable); Dining to 19.0 °C (later, shorter solo start); switch optimum start off downstairs and give Dining and another zone a common start; stop the stairs draught at source; and the manifold differential bypass (plumber).
+
+**Lesson.** A controller's optimum start, per zone and independent, can create the very single-zone condition the hydraulics can't handle.
