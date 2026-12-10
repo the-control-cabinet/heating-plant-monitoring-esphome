@@ -26,6 +26,13 @@ cards:
       - entity: binary_sensor.understairs_ufh_manifold_flow_too_hot
         name: Flow above 60 °C
       - type: divider
+      - entity: sensor.understairs_ufh_manifold_pressure
+        name: Manifold pressure
+      - entity: sensor.understairs_ufh_manifold_pressure_10_min
+        name: Manifold pressure (10 min, temp-comp.)
+      - entity: sensor.control_room_esp32_control_room_boiler_system_pressure
+        name: Boiler pressure
+      - type: divider
       - entity: sensor.understairs_ufh_controller_supply_current
         name: HCC80R supply current
       - entity: sensor.ufh_pump_run_time_today
@@ -46,6 +53,14 @@ cards:
         name: Return
       - entity: sensor.control_room_esp32_control_room_boiler_flow_temperature
         name: Boiler flow
+  - type: history-graph
+    title: Pressure (48 h)
+    hours_to_show: 48
+    entities:
+      - entity: sensor.understairs_ufh_manifold_pressure_10_min
+        name: Manifold (10 min)
+      - entity: sensor.control_room_esp32_control_room_boiler_system_pressure
+        name: Boiler
   - type: history-graph
     title: Calls and pump (24 h)
     hours_to_show: 24

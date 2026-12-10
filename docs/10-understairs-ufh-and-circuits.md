@@ -211,3 +211,9 @@ All four overshoot episodes that day (04:53-05:41, peak 62.1 °C, boiler flow 65
 **Decision item (after the leak blocks, one change at a time):** end the Play room 19 °C trial (started for the stairs draught into Dining; effect not measurable); Dining to 19.0 °C (later, shorter solo start); switch optimum start off downstairs and give Dining and another zone a common start; stop the stairs draught at source; and the manifold differential bypass (plumber).
 
 **Lesson.** A controller's optimum start, per zone and independent, can create the very single-zone condition the hydraulics can't handle.
+
+## Addendum (10 Dec 2026): the Hall blocks end, and the decision item moves to 11 Dec
+
+Hall back on its schedule 12:14 (blocks ended, [doc 04](04-pressure-and-leak-diagnosis.md)). Dining's first call on 10 Dec was 07:19 (mild night), so no single-zone overshoot that morning. The Dining / Play room / overshoot decision (recommended: start a second zone, Kitchen, with Dining's early start so the mixer never runs one zone; alternatives: the bypass alone, or the mixing valve at 45 °C) is taken on 11 Dec, one change at a time.
+
+The UFH manifold card gains manifold pressure, the 10-minute pressure and boiler pressure rows and a 48 h pressure graph.

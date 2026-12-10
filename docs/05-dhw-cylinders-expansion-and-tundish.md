@@ -269,3 +269,29 @@ What that shows:
 **Lessons.**
 - Exclude nights where a probe *rises* before computing a loss rate; a rise with no call for heat is itself a finding.
 - Cross-checking a temperature against the relay and valve inputs turns an odd curve into a fault (a valve letting by).
+
+## Addendum (10 Dec 2026): the left zone valve body passes
+
+**F21 live.** The let-by rule ([FDD F21](https://github.com/the-control-cabinet/fdd-rules-heating-plant)) fired for real on 9 Dec (left +1.0 K in an hour, valve unpowered, during *radiator* heating) and on 10 Dec at 06:48 (+1.8 K while the right cylinder reheated). So the left cylinder picks up heat whenever the boiler fires, not only in the early hours.
+
+**The test (10 Dec, head off).** The actuator label read "HW right side house" but this is the **left** cylinder's valve (relabel). The manual lever was in AUTO. With the whole heating circuit isolated, the head came off (no draining needed on this body). Spindle travel by hand ~45°, firm stops; MAN. OPEN = spring tensioned = spindle anticlockwise (open); released to AUTO = clockwise (closed). The head's rest position lies slightly **beyond** the spindle's closed stop, so the spring still pushes when the valve is shut (seating force; it's also why the lever has to be eased towards open to refit the head).
+
+Spindle set by hand to its closed stop, head off, three radiator rooms overridden to 25 °C for ~2 h (burner and radiator relay on throughout, left hot-water relay and valve drive off):
+
+| Time | Left | Right |
+|---|---|---|
+| 14:30 | 62.1 | 58.9 |
+| 15:00 | 64.3 | 58.7 |
+| 16:00 | 65.8 | 58.3 |
+
+**+3.7 K in ~1.5 h with the valve as closed as it goes → the valve body passes** (paddle or seat worn or scaled). It's faster than with the head on (~1 K/h) because the head's spring adds seating force. The head already drives the valve to its stop, so a new head wouldn't cure it: **plumber replaces the valve** (with isolating valves either side and the magnetite dealt with first). A small hot-water draw during the test pushed the probe down, so the rate is if anything understated.
+
+**How much.** Clean left reheats run ~15 K/h (10-20); the let-by gave 2.5 K/h at 62 °C, about a sixth. Coil heat transfer isn't linear in flow, so the gap is probably 5-10 % of full flow.
+
+**Safety.** Neither the 60 °C control nor the overheat cut-out can stop a let-by (both act by de-powering the valve), but the cylinder can't get hotter than the primary water feeding it: heating flow 65 °C (peaks ~68-70), far below the overheat cut-out (~80-85 °C) and the T&P relief valve (90-95 °C). Until it's replaced: keep the heating flow at or below 65 °C, and mind scald risk at outlets without mixing valves. The heat is mostly used (hot water every day), so the cost is standing loss above 60 °C and heat at times it isn't needed: next plumber visit, not an emergency.
+
+**Inlet lagging (8 Dec):** no visible change in overnight loss yet (left 0.49, right 0.58 K/h Wed→Thu; baseline 0.4-0.6). The expected effect is small; judged in the 13 Dec review.
+
+**Lessons.**
+- A head-off test only works if you set the valve yourself: without the head the spring is gone and the paddle sits wherever it was.
+- Labels can be wrong; trace the valve from the data (which probe rises), not from the sticker.

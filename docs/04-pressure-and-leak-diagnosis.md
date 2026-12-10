@@ -392,3 +392,28 @@ The Hall gap widens on this basis (~0.028 shut vs ~0.057 open). `leak_tracking.y
 **Lessons.**
 - Normalise to a reference pressure before comparing leak days across a top-up.
 - A dose test that refutes your hypothesis is still a result.
+
+## Addendum (10 Dec 2026): block 2 verdict, a correction, and the gauge goes live
+
+**Block 2 (Hall shut, second night).** Thursday 03:30-04:00, temperature-corrected: 1.057 bar against Wednesday's 1.099 → **0.042 bar/day, 0.048 on the 1.2 bar basis** (the new `heating_leak_rate_norm` sensor read 0.049).
+
+| Hall | Nights (1.2 bar basis) | Mean |
+|---|---|---|
+| Shut | 0.021, 0.031, **0.048** | 0.033 |
+| On | 0.068, 0.047 | 0.058 |
+
+**Verdict: the Hall loop is not singled out.** The Hall-shut night lost as much as a Hall-on night; with the dose test (Hall harder → no more loss) the Hall hypothesis no longer leads. It isn't ruled out either.
+
+**Correction.** On 9 Dec I summarised the blocks as "Hall open ≈ 2× Hall shut". That rested on two nights each side with night-to-night noise of ±0.01 bar, half the gap being read. It was suggestive, never a finding.
+
+**Caveats on Thursday:** first clean night after the 8 Dec top-up (fresh water de-aerating), and the corrected value *fell* through the night (1.065 → 1.053) where earlier nights climbed: the 0.0027 bar/K correction is slightly too small at the higher pressure. Friday and Saturday (Hall back on schedule) are the cross-check.
+
+**Method lesson.** Nightly cold readings can't separate a ~0.02 bar/day difference in 2-3 nights while top-ups and the correction add as much uncertainty. The blocks end; the next steps give yes/no answers: a sealed manifold test with the gauge, tissue checks on vents/glands/unions, and the plumber testing loops one at a time (Hall first only because it's cheap).
+
+**Gauge live (v4.3, 10 Dec).** The weep at the drain cock was the joint never sealing: the reducer's female thread is deeper than the drain cock's male thread, so the washer was never squeezed. Fixed with a stack of four rubber washers (temporary; one thick ¾" washer to follow): about one turn from first resistance to hand-tight, then a small nip; dry on a tissue. Handle opened ~15:40: manifold 1.715 against boiler 1.323 (hot, pumped), zero offset −0.03 bar. With the handle open the gauge is part of the system, so a weep would lower **both** readings; the manifold-minus-boiler difference moves with temperature and pump state, not with a weep. Calibration point: the cold difference at 03:45. Expected ~+0.5 bar for ~5 m.
+
+**What came out of the gauge port:** fine black particles, very likely magnetite (steel corrosion). It fits a leaking system topped up with fresh, oxygenated water, and the left zone valve that no longer seals ([doc 05](05-dhw-cylinders-expansion-and-tundish.md)). On the plumber's list: magnetic filter, inhibitor test, and a clean before new valves go in.
+
+**Lessons.**
+- Two nights a side can't carry a 2× claim when the noise is half the gap; say "suggestive" and design a yes/no test.
+- A parallel-thread joint seals on its end face: check the male end actually reaches the washer.

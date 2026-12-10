@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.26.0] - 2026-12-10 (batch 35)
+- **Doc 04:** block 2 verdict (Hall not singled out; correction of the 9 Dec "2×"), method lesson, gauge joint fix and first live readings, magnetite.
+- **Doc 05:** left zone valve head-off test: body passes at its closed stop; rate vs reheats; safety (can't exceed the primary flow); inlet lagging first look.
+- **Doc 10:** blocks ended; decision item moved to 11 Dec; card update. Journal 10 Dec.
+- Config: `understairs-monitor.yaml` v4.3; `ufh-manifold-card.yaml` v2 (pressure rows + 48 h graph).
+
 ## [0.25.1] - 2026-12-09 (batch 34, repo review)
 - Config: new package `plant_fdd_f21_f22.yaml` (FDD F21 zone valve letting by, per cylinder, alarm A048; F22 single-zone manifold overshoot, A049; UFH zones-calling count; daily on-time sensors).
 - Review fixes: README short version (leak ~0.02-0.07 on a 1.2 bar basis, not heat-driven; starts per degree-day on cold vs mild days; flow 65 closed; Hall share not heat-driven); io-schedule valve abbreviation written in full; 0.23.0 cylinder entry marked as corrected.

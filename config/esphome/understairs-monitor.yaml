@@ -1,6 +1,9 @@
-# understairs-monitor.yaml (device understairs-monitor, "ESP32 Understairs"). As flashed 7 Dec 2026 ~22:22 (v4.2): + UFH manifold
-# pressure transducer on GPIO1 (10k/20k divider in a gauge box), zero 0.464 V set on the bench. Live copy.
+# understairs-monitor.yaml (device understairs-monitor, "ESP32 Understairs"). As flashed 10 Dec 2026 12:17 (v4.3): temporary
+# signal sensor removed, + "UFH Manifold Pressure 10 min" (10-min mean, -0.0022 bar/K about 25 C). Live copy.
 # esp32-understairs-cupboard.yaml (device name understairs-monitor).
+# v4.3 10 Dec: temporary 'UFH Manifold Pressure Signal' REMOVED (commissioning done); + 'UFH Manifold Pressure 10 min'
+#   = 10-minute rolling mean, compensated for the in-situ drift of +0.0022 bar/K against the manifold return
+#   temperature (fit 7-9 Dec, R2 0.35 - weak, re-fit once the washer is fixed). The raw sensor is unchanged.
 # v4.2 7 Dec 22:21: manifold_zero_v 0.500 -> 0.464 (5-min mean open to air; noise ±0.0025 bar).
 # v4.1 7 Dec: bench commissioning of the manifold transducer: zero point as a substitution (set from the
 #   reading open to air), divider 10k/20k (x1.5, as the control room, finer resolution), and a TEMPORARY 'UFH Manifold Pressure Signal' voltage sensor (remove after commissioning).
@@ -12,6 +15,7 @@
 # file for first wiring and commissioning on 4 Dec. debug: removed (no heap/loop diagnostics).
 
 substitutions:
+  manifold_temp_coeff: "0.0022"   # bar per K vs manifold return (v4.3, 10 Dec)
   # Transducer output at 0 bar gauge (open to air). Nominal 0.500 V; set from the bench reading, then reflash.
   manifold_zero_v: "0.464"   # 7 Dec 22:21: open to air, 5-min mean -0.050 bar at 0.500 = 0.4637 V
 
@@ -157,23 +161,27 @@ sensor:
           send_every: 5
       - delta: 0.002
 
-  # TEMPORARY (commissioning, 7 Dec): transducer output voltage (pin x 1.5), to set manifold_zero_v and check
-  # noise. Remove this block once commissioned.
+  # v4.3 10 Dec: leak-test sensor. Compensated about 25 C: p - 0.0022 x (manifold return - 25), sampled every
+  # 10 s, 10-minute rolling mean sent every minute. For the sealed-manifold test (cold, steady): watch the
+  # trend over hours; a real leak in the sealed manifold shows as a steady fall.
   - platform: template
-    name: "UFH Manifold Pressure Signal"
-    id: ufh_manifold_pressure_signal
-    unit_of_measurement: "V"
-    device_class: voltage
+    name: "UFH Manifold Pressure 10 min"
+    id: ufh_manifold_pressure_10min
+    unit_of_measurement: "bar"
+    device_class: pressure
     state_class: measurement
-    entity_category: diagnostic
-    accuracy_decimals: 4
-    update_interval: 2s
+    accuracy_decimals: 3
+    update_interval: 10s
     lambda: |-
-      return id(ufh_manifold_pressure_adc).state * 1.5f;
+      float p = id(ufh_manifold_pressure).state;
+      float t = id(ufh_return_temperature).state;
+      if (isnan(p) || isnan(t)) return NAN;
+      return p - ${manifold_temp_coeff}f * (t - 25.0f);
     filters:
       - sliding_window_moving_average:
-          window_size: 15
-          send_every: 5
+          window_size: 60
+          send_every: 6
+          send_first_at: 6
 
   # ===========================================================
   # UFH PUMP current - SCT013-005 (5A = 1V RMS)   LEFT side
