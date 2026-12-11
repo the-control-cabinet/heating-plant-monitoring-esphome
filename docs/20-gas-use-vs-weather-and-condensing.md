@@ -127,3 +127,16 @@ From [`tools/sun6late.py`](../tools/sun6late.py):
 Starts per degree day look worse on mild days (fixed hot-water and short underfloor burns over fewer degree days). Condensing fell from 77-80 % (28 Nov-2 Dec, underfloor isolated) to 62-70 % with the underfloor back: single-zone underfloor calls return hot water. Boiler flow peaks at 69-70 °C against the 65 °C setpoint (on/off overshoot before cut-out).
 
 **Control-room lagging (3 Dec):** after a burn the boiler return now cools **7.0 K in 20 min instead of 8.5 K** (median; 17 gaps before, 12 after), about 18 % slower. The room-temperature comparison is for the 13 Dec review.
+
+## Addendum (10 Dec 2026): lagging completed
+
+The loft (eaves) primaries were lagged in two parts (29 Nov, then finished 10 Dec), the control-room pipework on 3 Dec and 10 Dec, and the cylinders' cold inlets on 8 Dec. Short copper tails and push-fit elbows at the wall penetrations were left bare on purpose (small, and the joints stay visible). The full before/after review uses weather-matched nights and the control-room room sensor; 13 Dec is the first look, a verdict needs 1-2 weeks after completion.
+
+![Loft: lagged primaries and pipe runs over the insulation](images/loft-primaries-lagged-overview-2026-12-10.jpg)
+*Loft: the lagged runs over the insulation.*
+
+![Loft: lagged primaries leaving the eaves](images/loft-primaries-lagged-runs-2026-12-10.jpg)
+*K-Flex on the primaries leaving the eaves.*
+
+![Loft: lagged pipes at the wall, joints left visible](images/loft-primaries-lagged-wall-2026-12-10.jpg)
+*At the wall: pipe lagged up to the fittings, joints left visible.*

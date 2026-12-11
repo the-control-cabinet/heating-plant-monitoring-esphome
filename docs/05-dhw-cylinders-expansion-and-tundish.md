@@ -295,3 +295,9 @@ Spindle set by hand to its closed stop, head off, three radiator rooms overridde
 **Lessons.**
 - A head-off test only works if you set the valve yourself: without the head the spring is gone and the paddle sits wherever it was.
 - Labels can be wrong; trace the valve from the data (which probe rises), not from the sticker.
+
+![Left cylinder zone valve actuator labelled HW right side house](images/left-zone-valve-actuator-mislabelled-2026-12-10.jpg)
+*The left cylinder's zone valve actuator, labelled "HW right side house". The label is wrong.*
+
+![Left zone valve body with the head off, spindle exposed](images/left-zone-valve-head-off-2026-12-10.jpg)
+*Head off: square brass body, spindle (~45° travel) and the synchronous motor on its bracket. With the spindle set to its closed stop by hand, the left cylinder still gained 3.7 K in 1.5 h.*

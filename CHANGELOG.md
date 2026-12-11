@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.26.1] - 2026-12-10 (batch 36, photos)
+- 14 photos and screenshots (location data stripped, resized): transducer commissioning (7 Dec), drain cock and reducer, magnetite, manifold joints and air vents (doc 04); left zone valve label and head off (doc 05); loft lagging (doc 20, new addendum: lagging completed).
+
 ## [0.26.0] - 2026-12-10 (batch 35)
 - **Doc 04:** block 2 verdict (Hall not singled out; correction of the 9 Dec "2×"), method lesson, gauge joint fix and first live readings, magnetite.
 - **Doc 05:** left zone valve head-off test: body passes at its closed stop; rate vs reheats; safety (can't exceed the primary flow); inlet lagging first look.

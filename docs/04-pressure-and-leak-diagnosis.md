@@ -417,3 +417,32 @@ The Hall gap widens on this basis (~0.028 shut vs ~0.057 open). `leak_tracking.y
 **Lessons.**
 - Two nights a side can't carry a 2× claim when the noise is half the gap; say "suggestive" and design a yes/no test.
 - A parallel-thread joint seals on its end face: check the male end actually reaches the washer.
+
+**Photos (10 Dec).**
+
+![Transducer commissioning, 7 Dec: zero at air pressure, ±0.0025 bar noise](images/manifold-transducer-zero-noise-2026-12-07.png)
+*Commissioning (7 Dec): the transducer at air pressure, zero held within a few thousandths of a bar.*
+
+![Transducer commissioning, 7 Dec: pressure applied and released](images/manifold-transducer-pressure-cycles-2026-12-07.png)
+*Commissioning (7 Dec): pressure applied and released five times (0 to ~1.3 bar); the reading follows and returns to zero.*
+
+![The drain cock's 3/4 inch outlet: a flat end face made for a washer](images/manifold-drain-cock-end-2026-12-10.jpg)
+*The drain cock's ¾" outlet: a flat, full end face made for a washer. It never reached the washer in the reducer.*
+
+![The reducer's female thread with its washer at the bottom](images/manifold-gauge-reducer-washer-seat-2026-12-10.jpg)
+*The reducer: the washer sits at the bottom of a deep female thread, beyond the end of the drain cock's short male thread. Four washers stacked closed the gap.*
+
+![Black particles in the water from the gauge port](images/magnetite-from-gauge-port-2026-12-10.jpg)
+*What came out of the gauge port: fine black particles, very likely magnetite.*
+
+![Flow bar with actuators and the loop compression joints](images/manifold-flow-bar-actuators-2026-12-10.jpg)
+*Flow bar and actuators; every loop compression joint dry on inspection (10 Dec).*
+
+![Return bar loop compression joints, 16 mm](images/manifold-loop-compression-joints-2026-12-10.jpg)
+*Return bar, 16 mm compression joints: no crust or tide marks.*
+
+![Manifold automatic air vent 1](images/manifold-air-vent-1-2026-12-10.jpg)
+*Automatic air vent (10 bar, 110 °C), first bar.*
+
+![Manifold automatic air vent 2 with a whitish-green crust round the cap](images/manifold-air-vent-2-crust-2026-12-10.jpg)
+*The second air vent: a whitish-green crust round the cap rim, the trace of a slow weep that evaporates. A suspect for part of the loss: kitchen roll round both vents, then (if the sealed manifold falls) the caps closed for 2-3 nights to split vents from loops.*
