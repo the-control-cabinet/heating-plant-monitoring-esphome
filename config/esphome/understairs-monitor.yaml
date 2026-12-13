@@ -1,6 +1,8 @@
-# understairs-monitor.yaml (device understairs-monitor, "ESP32 Understairs"). As flashed 10 Dec 2026 12:17 (v4.3): temporary
-# signal sensor removed, + "UFH Manifold Pressure 10 min" (10-min mean, -0.0022 bar/K about 25 C). Live copy.
-# esp32-understairs-cupboard.yaml (device name understairs-monitor).
+# understairs-monitor.yaml (device understairs-monitor, "ESP32 Understairs"). As flashed 11 Dec 2026 ~19:00 (v4.4). Live copy.
+# v4.4 11 Dec: + 'UFH Primary Flow Temperature' (GPIO7): primary flow up into the mixing valve.
+#   No resistor was fitted on IO4 after all and the 3V3 terminals are full, so the 10k pull-up is fed from
+#   IO15 held HIGH as its own 3.3 V source (same trick as IO16, ~0.3 mA): IO15 -> 10k -> IO7 -> NTC -> GND.
+#   Same open-circuit and 0-90 °C guards as the flow/return probes.
 # v4.3 10 Dec: temporary 'UFH Manifold Pressure Signal' REMOVED (commissioning done); + 'UFH Manifold Pressure 10 min'
 #   = 10-minute rolling mean, compensated for the in-situ drift of +0.0022 bar/K against the manifold return
 #   temperature (fit 7-9 Dec, R2 0.35 - weak, re-fit once the washer is fixed). The raw sensor is unchanged.
@@ -84,6 +86,14 @@ switch:
     internal: true
     restore_mode: ALWAYS_ON
 
+  # v4.4: IO15 held HIGH = 3.3 V source for the primary flow NTC's 10k pull-up only (IO15 -> 10k -> IO7).
+  - platform: gpio
+    pin: GPIO15
+    id: primary_flow_pullup_supply
+    name: "Primary flow NTC pull-up supply (IO15)"
+    internal: true
+    restore_mode: ALWAYS_ON
+
 sensor:
   # ===========================================================
   # COOKER circuit current - SCT013-030 (30A = 1V RMS)   RIGHT side
@@ -126,8 +136,7 @@ sensor:
   #   W2 green + 10k | W3 10k + cable signal, 20k | W4 GND: black + cable GND, 20k + (10 uF//100 nF -) |
   #   W1 5V: red + (10 uF//100 nF +), cable 5V. Cable carries 0.33-3.0 V, so no raw 4.5 V reaches the board.
   # Board: cable signal -> GPIO1; 10 uF GPIO1(+) -> GND (control-room noise lesson); cable 5V/GND to terminals.
-  # GPIO1 (ADC1, right header, nothing else fitted), chosen 6 Dec. IO7 is also free; IO4 stays reserved for the
-  # primary flow NTC.
+  # GPIO1 (ADC1, right header, nothing else fitted), chosen 6 Dec. IO7 = primary flow NTC (v4.4); IO4 free.
   # Calibrate against the boiler gauge: the manifold is lower than the boiler, so expect it to read
   # higher by the height difference (~0.1 bar per metre). Added 6 Dec 2026 (v4).
   # ===========================================================
@@ -305,54 +314,52 @@ sensor:
           return x;
       - delta: 0.1
 
-  # 4 Dec 18:12: primary flow (GPIO4) DISABLED until the probe arrives: with nothing on IO4 the pin floats
-  # and read a false ~77-79 °C. To enable: fit the probe + a 3.3k pull-up (3V3 -> IO4), uncomment this block
-  # and set resistor: 3.3kOhm.
-# # ===========================================================
-# # UFH PRIMARY flow IN from the boiler, before the mixing valve (NTC)   NOT FITTED YET
-# # 4 Dec: moved to IO4 (flow probe took IO6). 3V3 -> 10k (fitted) -> IO4 -> NTC -> GND; planned 3.3k with the probe
-# # Fit the 10k and 100 nF now: with no probe the guard reads open circuit and
-# # the entity shows unknown. Fit the probe later, no reflash needed.
-# # ===========================================================
-# - platform: adc
-#   pin: GPIO4
-#   id: primary_flow_adc
-#   attenuation: 12db
-#   update_interval: 500ms
-#   internal: true
-#   filters:
-#     - median:
-#         window_size: 5
-#         send_every: 4
-#         send_first_at: 4
+  # ===========================================================
+  # UFH PRIMARY flow (NTC)   v4.4 11 Dec
+  # IO15 (held high) -> 10k -> IO7 -> NTC -> GND. B3977 TT0P probe on the vertical primary flow pipe
+  # just below the mixing valve's compression nut, paste + strap, lagged (fitted 11 Dec 18:41).
+  # ===========================================================
+  - platform: adc
+    pin: GPIO7
+    id: primary_flow_adc
+    attenuation: 12db
+    update_interval: 500ms
+    internal: true
+    filters:
+      - median:
+          window_size: 5
+          send_every: 4
+          send_first_at: 4
 
-# - platform: resistance
-#   id: primary_flow_ohm
-#   sensor: primary_flow_adc
-#   configuration: DOWNSTREAM
-#   resistor: 10kOhm   # 4 Dec: IO4 already has a 10k fitted. When the probe arrives: swap it for 3.3k AND change this to 3.3kOhm
-#   internal: true
-#   filters:
-#     # open circuit (probe missing) or short: report unknown, not a false temperature
-#     - lambda: |-
-#         if (x > 200000.0f || x < 100.0f) return NAN;
-#         return x;
+  - platform: resistance
+    id: primary_flow_ohm
+    sensor: primary_flow_adc
+    configuration: DOWNSTREAM
+    resistor: 10kOhm
+    internal: true
+    filters:
+      # open circuit (probe missing) or short: report unknown, not a false temperature
+      - lambda: |-
+          if (x > 200000.0f || x < 100.0f) return NAN;
+          return x;
 
-# - platform: ntc
-#   sensor: primary_flow_ohm
-#   name: "UFH Primary Flow In Temperature"
-#   id: primary_flow_temperature
-#   unit_of_measurement: "°C"
-#   accuracy_decimals: 1
-#   calibration:
-#     b_constant: 3977
-#     reference_temperature: 25°C
-#     reference_resistance: 10kOhm
-#   filters:
-#     - delta: 0.1
+  - platform: ntc
+    sensor: primary_flow_ohm
+    name: "UFH Primary Flow Temperature"
+    id: primary_flow_temperature
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    calibration:
+      b_constant: 3977
+      reference_temperature: 25°C
+      reference_resistance: 10kOhm
+    filters:
+      - lambda: |-
+          if (x > 90.0f || x < 0.0f) return {};
+          return x;
+      - delta: 0.1
 
-  # 4 Dec: primary return probe (GPIO7) removed: it reads the same water as the manifold return.
-  # IO7 is now free (nothing fitted, confirmed 6 Dec).
+  # 4 Dec: primary return probe removed (it reads the same water as the manifold return). IO7 reused v4.4.
   - platform: template
     name: "UFH Manifold ΔT (Flow − Return)"
     id: ufh_delta_t

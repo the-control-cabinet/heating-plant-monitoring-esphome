@@ -128,3 +128,7 @@ Existing automations kept separate: the RAMSES gateway down/restart/reconnect al
 - **The 21:30 digest stopped arriving** once the Hot water and UFH lines were added: the iOS push payload limit. Split into two notifications, "Heating today" and **"Water and UFH today"** ([`tools/digest_split.py`](../tools/digest_split.py)); both verified on the phone.
 - **Daily leak report** (not an alert): from [`leak_tracking.yaml`](../config/homeassistant/packages/leak_tracking.yaml) after each nightly reading (doc 04). Guarded so a reload or restart can't send it.
 - Still **30 alerts**. The UFH "too hot" alert now has a known cause (doc 10): expect it on single-zone calls until the manifold bypass is fitted.
+
+## Addendum 13 Dec 2026: recovery hold on "zone calling but not warming"
+
+After a Heating Off test, the cold downstairs floor recovers at ~0.33 K/h and tripped "zone calling but not warming" (and the manifold too-hot alert, the mixer's known overshoot). The alert now stays quiet for **6 h after either controller returns to Auto** from another system mode: `input_datetime.heating_mode_restored` is stamped by `plant_record_heating_mode_restored` (state trigger on the controllers' `system_mode` attribute). Reloads: Input datetimes, Automations. New alerts this week are in the FDD repo (F23 phantom underfloor call, A051) and `plant_use_cases.yaml` (weekly pasteurisation push, from 20 Dec).

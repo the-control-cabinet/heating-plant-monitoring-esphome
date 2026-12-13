@@ -1,0 +1,140 @@
+# =========================================================
+# UFH primary flow probe: derived points (no alerts yet)
+# Home Assistant package: /config/packages/plant_ufh_primary.yaml   Created 11 Dec 2026.
+#
+# New point 11 Dec: sensor.understairs_ufh_primary_flow_temperature = boiler water on the vertical pipe up
+# into the UFH thermostatic mixing valve (understairs board v4.4, IO7). Derived here:
+#   - Mixing fraction: share of the loop flow that is fresh primary water, (Tmix - Tret)/(Tprim - Tret),
+#     only while the UFH pump runs and the primary is at least 5 K above the return (otherwise meaningless).
+#   - Primary minus mixed flow: how much the mixing valve is taking off.
+#   - Primary pipe loss: boiler flow minus primary while the UFH relay and burner are on (control room ->
+#     understairs run; transient at call start, use the settled values).
+#   - Primary hot: the UFH primary is carrying boiler heat (for logging hot/cold state in the leak tests).
+#   - Zone valve suspect: primary RISING (slope >= 0.1 K/min over the last 10 min) while ANOTHER circuit fires and
+#     the UFH relay has been off for 3 min+, held 5 min (candidate: UFH zone valve passing, as the left cylinder
+#     valve did). v2 19:50: 'rising', not 'hot' - after a UFH call the primary stays 10-25 K above the return for
+#     20+ min while it cools, which v1 would have flagged. PROVISIONAL; no alert until data shows the range.
+# Entity IDs checked against the live system 11 Dec (primary entity live 19:08; others from the applied
+# ufh-manifold-card v2 and plant_fdd_f23).
+# Reloads: Template entities, History stats.
+# =========================================================
+
+template:
+  # v3 19:55: primary slope as a trigger-based template (reloads with Template entities; the trend
+  # integration needed a restart). Samples the primary every minute, keeps the last 11 (10 min).
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: "UFH Primary Slope"
+        unique_id: ufh_primary_slope
+        default_entity_id: sensor.ufh_primary_slope
+        unit_of_measurement: "K/min"
+        state_class: measurement
+        state: >
+          {% set h = (this.attributes.samples | default([]))[-10:] %}
+          {% set v = states('sensor.understairs_ufh_primary_flow_temperature') | float(none) %}
+          {% set h = h + ([v] if v is not none else []) %}
+          {{ ((h[-1] - h[0]) / (h | count - 1)) | round(2) if h | count >= 6 else none }}
+        attributes:
+          samples: >
+            {% set h = (this.attributes.samples | default([]))[-10:] %}
+            {% set v = states('sensor.understairs_ufh_primary_flow_temperature') | float(none) %}
+            {{ h + ([v | round(2)] if v is not none else []) }}
+
+  - binary_sensor:
+      - name: "UFH Primary Rising"
+        unique_id: ufh_primary_rising
+        default_entity_id: binary_sensor.ufh_primary_rising
+        device_class: heat
+        state: "{{ states('sensor.ufh_primary_slope') | float(0) >= 0.1 }}"
+
+  - sensor:
+      - name: "UFH Primary Minus Mixed Flow"
+        unique_id: ufh_primary_minus_mixed_flow
+        default_entity_id: sensor.ufh_primary_minus_mixed_flow
+        unit_of_measurement: "K"
+        state_class: measurement
+        availability: >
+          {{ has_value('sensor.understairs_ufh_primary_flow_temperature')
+             and has_value('sensor.understairs_ufh_manifold_flow_temperature') }}
+        state: >
+          {{ (states('sensor.understairs_ufh_primary_flow_temperature') | float
+              - states('sensor.understairs_ufh_manifold_flow_temperature') | float) | round(1) }}
+
+      - name: "UFH Mixing Fraction"
+        unique_id: ufh_mixing_fraction
+        default_entity_id: sensor.ufh_mixing_fraction
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: >
+          {% set p = states('sensor.understairs_ufh_primary_flow_temperature') | float(none) %}
+          {% set r = states('sensor.understairs_ufh_manifold_return_temperature') | float(none) %}
+          {{ p is not none and r is not none
+             and has_value('sensor.understairs_ufh_manifold_flow_temperature')
+             and is_state('binary_sensor.understairs_ufh_pump_running', 'on')
+             and (p - r) >= 5 }}
+        state: >
+          {% set p = states('sensor.understairs_ufh_primary_flow_temperature') | float %}
+          {% set f = states('sensor.understairs_ufh_manifold_flow_temperature') | float %}
+          {% set r = states('sensor.understairs_ufh_manifold_return_temperature') | float %}
+          {{ ([0, [100, 100 * (f - r) / (p - r)] | min] | max) | round(0) }}
+
+      - name: "UFH Primary Pipe Loss"
+        unique_id: ufh_primary_pipe_loss
+        default_entity_id: sensor.ufh_primary_pipe_loss
+        unit_of_measurement: "K"
+        state_class: measurement
+        availability: >
+          {{ has_value('sensor.understairs_ufh_primary_flow_temperature')
+             and has_value('sensor.control_room_esp32_control_room_boiler_flow_temperature')
+             and is_state('binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay', 'on')
+             and is_state('binary_sensor.control_room_esp32_control_room_boiler_burner_on', 'on') }}
+        state: >
+          {{ (states('sensor.control_room_esp32_control_room_boiler_flow_temperature') | float
+              - states('sensor.understairs_ufh_primary_flow_temperature') | float) | round(1) }}
+
+  - binary_sensor:
+      - name: "UFH Primary Hot"
+        unique_id: ufh_primary_hot
+        default_entity_id: binary_sensor.ufh_primary_hot
+        delay_off:
+          minutes: 2
+        state: >
+          {{ states('sensor.understairs_ufh_primary_flow_temperature') | float(0)
+             > states('sensor.understairs_ufh_manifold_return_temperature') | float(100) + 10 }}
+
+      - name: "UFH Zone Valve Suspect Passing"
+        unique_id: ufh_zone_valve_suspect_passing
+        default_entity_id: binary_sensor.ufh_zone_valve_suspect_passing
+        device_class: problem
+        delay_on:
+          minutes: 5
+        state: >
+          {% set in7 = 'binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay' %}
+          {{ is_state('binary_sensor.ufh_primary_rising', 'on')
+             and is_state(in7, 'off')
+             and (now() - states[in7].last_changed).total_seconds() > 180
+             and is_state('binary_sensor.control_room_esp32_control_room_boiler_burner_on', 'on')
+             and (is_state('binary_sensor.bdr_13_258561_active', 'on')
+                  or is_state('binary_sensor.control_room_esp32_control_room_opto_in5_cylinder_left_valve_drive', 'on')
+                  or is_state('binary_sensor.control_room_esp32_control_room_opto_in6_cylinder_right_valve_drive', 'on')) }}
+
+sensor:
+  - platform: history_stats
+    name: "UFH Primary Hot Time Today"
+    unique_id: ufh_primary_hot_time_today
+    entity_id: binary_sensor.ufh_primary_hot
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "UFH Zone Valve Suspect Time Today"
+    unique_id: ufh_zone_valve_suspect_time_today
+    entity_id: binary_sensor.ufh_zone_valve_suspect_passing
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"

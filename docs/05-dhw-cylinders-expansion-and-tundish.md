@@ -301,3 +301,15 @@ Spindle set by hand to its closed stop, head off, three radiator rooms overridde
 
 ![Left zone valve body with the head off, spindle exposed](images/left-zone-valve-head-off-2026-12-10.jpg)
 *Head off: square brass body, spindle (~45° travel) and the synchronous motor on its bracket. With the spindle set to its closed stop by hand, the left cylinder still gained 3.7 K in 1.5 h.*
+
+## Addendum 12-13 Dec 2026: the left zone valve has passed all along
+
+Every radiator call of 45 min or more with no left hot-water call, 2-12 Dec (net of the cylinder's ~0.4-0.5 K/h standing loss, so let-by is slightly understated):
+
+| Period | Left cylinder during the call |
+|---|---|
+| Morning warm-ups 3-8 Dec | **+0.7 to +2.7 K/h** |
+| Afternoons | +0.2 to +0.6 K/h |
+| After the head refit (10 Dec) | mixed: −0.9 to +1.0 K/h; **+1.0 K/h on 12 Dec 04:03-06:37** (F21 fired again 13 Dec 04:26) |
+
+Worst in morning warm-ups (every radiator open, full flow, cylinder cooled overnight); present from the first day of data, and not cured by the refit. When passing, the cylinder can go above its 60 °C setpoint (61.3 °C on 4 Dec). Safety unaffected (it can't exceed the primary flow temperature). Firm plumber item: replace the left zone valve. The right tundish has been dry since 5 Dec; the left never wet.

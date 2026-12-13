@@ -20,8 +20,11 @@ control-room,Tundish plate power (pulsed),GPIO21,Digital out,Both plate A cores 
 control-room,Tundish left sense,GPIO39,Digital in,MOSFET 1: gate IO40 linked to post IO38 (plate B + 2.2M); source IO41 to GND,Commissioned - naming confirmed 11 Nov,Left plate on IO38
 control-room,Tundish right sense,GPIO20,Digital in,MOSFET 2: gate IO19 wired from post IO47 (plate B + 2.2M); source GND,Commissioned - water test 11 Nov,Right plate on IO47; wetting it set Right Wet + Running
 control-room,Spare / reserved,GPIO7 / IO13 / IO46 / IO45 / IO0 / IO35-37 / IO48,-,-,-,GPIO7 spare ADC1; IO13 free; IO46/IO45/IO0 strapping; IO35-37 PSRAM; IO48 LED
-understairs,Cooker circuit current (SCT013-030),GPIO2,ADC1 analogue,bias + coupling cap,Firmware flashed - clamp to fit at CU,On > 1.0 A
-understairs,UFH pump current (SCT013-005),GPIO10,ADC1 analogue,bias + coupling cap,Firmware flashed - clamp to fit,Running > 0.10 A
-understairs,UFH flow temperature (mixed side),GPIO4,ADC1 analogue,NTC divider,Firmware flashed - placement to decide,
-understairs,UFH return temperature,GPIO5,ADC1 analogue,NTC divider,Firmware flashed - placement to decide,
-understairs,UFH manifold pressure (proposed),GPIO1,ADC1 analogue,divider,Proposed,Leak isolation of the UFH circuit
+understairs,Cooker circuit current (SCT013-030),GPIO2,ADC1 analogue,bias + coupling cap,Disabled in firmware (clamp not fitted; cooker CU work pending),
+understairs,UFH controller (HCC80R) supply current (SCT013-005),GPIO10,ADC1 analogue,bias + coupling cap,Installed,Pump running and controller state derived
+understairs,UFH manifold flow temperature (mixed side),GPIO6,ADC1 analogue,3V3-10k-GPIO-NTC(10k B3977)-GND,Installed,
+understairs,UFH manifold return temperature,GPIO5,ADC1 analogue,3V3-10k-GPIO-NTC(10k B3977)-GND,Installed,
+understairs,UFH primary flow temperature (boiler side of the mixing valve),GPIO7,ADC1 analogue,GPIO15 (held high)-10k-GPIO7-NTC(10k B3977)-GND,Installed 11 Dec 2026 (v4.4),IO4 had no pull-up fitted and the 3V3 terminals were full
+understairs,UFH manifold pressure (0.5-4.5 V transducer on the flow-bar drain cock),GPIO1,ADC1 analogue,divider,Installed 7 Dec 2026,10-min temperature-compensated mean (v4.3)
+understairs,NTC pull-up supply,GPIO16,digital output held high,feeds the clamp bias only,Installed,
+understairs,Primary flow NTC pull-up supply,GPIO15,digital output held high,feeds the primary flow 10k only,Installed 11 Dec 2026,

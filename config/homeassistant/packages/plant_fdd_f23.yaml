@@ -1,0 +1,96 @@
+# =========================================================
+# FDD rule F23 as live Home Assistant logic (alarm register A051)
+# Home Assistant package: /config/packages/plant_fdd_f23.yaml   Created 11 Dec 2026.
+#
+# F23 / A051  PHANTOM UNDERFLOOR CALL: the underfloor relay (control-room IN7) is on while EVERY underfloor
+#   zone demand and the HCC80R's own demand are 0. Found 11 Dec: from 08:35 to 10:44 the downstairs hub held
+#   its UFH relay (BDR91 13:039497) at 14 % on its 20-minute cycle with all six zones and the HCC80R at 0;
+#   the boiler fired 2.5-3 min each time with the UFH pump off (heat only into the pump-group pipework).
+#   16 such spells / 35.5 burner-min in 7 days. Cause not yet known (hub-internal demand).
+# P4 trend + one push a day once 3 spells have happened that day, so the pattern is counted, not spotted.
+# Daily spells, minutes and burner minutes go into long-term statistics (history_stats).
+# Entity IDs checked against the live system (opto IN7, burner, UFH zone demand max, UFC 02:002875 demand).
+# Reloads: Input texts, Template entities, History stats, Automations.
+# =========================================================
+
+template:
+  - binary_sensor:
+      - name: "UFH Phantom Call"
+        unique_id: ufh_phantom_call
+        default_entity_id: binary_sensor.ufh_phantom_call
+        device_class: problem
+        delay_on:
+          seconds: 30
+        state: >
+          {{ is_state('binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay', 'on')
+             and states('sensor.ufh_zone_demand_max') | float(1) == 0
+             and states('sensor.ufc_02_002875_heat_demand') | float(1) == 0 }}
+      - name: "UFH Phantom Call Burning"
+        unique_id: ufh_phantom_call_burning
+        default_entity_id: binary_sensor.ufh_phantom_call_burning
+        state: >
+          {{ is_state('binary_sensor.ufh_phantom_call', 'on')
+             and is_state('binary_sensor.control_room_esp32_control_room_boiler_burner_on', 'on') }}
+
+sensor:
+  - platform: history_stats
+    name: "UFH Phantom Calls Today"
+    unique_id: ufh_phantom_calls_today
+    entity_id: binary_sensor.ufh_phantom_call
+    state: "on"
+    type: count
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "UFH Phantom Call Time Today"
+    unique_id: ufh_phantom_call_time_today
+    entity_id: binary_sensor.ufh_phantom_call
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "UFH Phantom Call Burner Today"
+    unique_id: ufh_phantom_call_burner_today
+    entity_id: binary_sensor.ufh_phantom_call_burning
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+automation:
+  - id: plant_fdd_f23_ufh_phantom_call
+    alias: "FDD F23 (A051): underfloor relay on with no zone calling"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.ufh_phantom_call
+        from: "off"
+        to: "on"
+    conditions:
+      - condition: template
+        value_template: "{{ states('sensor.ufh_phantom_calls_today') | int(0) >= 3 }}"
+      - condition: template
+        value_template: "{{ states('input_text.fdd_f23_last') != now().date() | string }}"
+    actions:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.fdd_f23_last
+        data:
+          value: "{{ now().date() | string }}"
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "F23: underfloor relay calling with no zone open"
+          message: >
+            {{ states('sensor.ufh_phantom_calls_today') }} spells today
+            ({{ (states('sensor.ufh_phantom_call_time_today') | float(0) * 60) | round(0) }} min,
+            burner {{ (states('sensor.ufh_phantom_call_burner_today') | float(0) * 60) | round(0) }} min)
+            with every underfloor zone and the HCC80R at 0. Downstairs hub demand
+            {{ states('sensor.ctl_01_169754_heat_demand') }} % (A051, P4).
+
+input_text:
+  fdd_f23_last:
+    name: "F23 last notified"
+    max: 10

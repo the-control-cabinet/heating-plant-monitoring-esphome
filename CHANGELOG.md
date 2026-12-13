@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.27.0] - 2026-12-13 (batch 38)
+- Understairs firmware **v4.4**: + "UFH Primary Flow Temperature" (GPIO7, 10k pull-up fed from GPIO15 held high); live copy in `config/esphome/understairs-monitor.yaml`.
+- New packages: `plant_ufh_primary.yaml` (v4: mixing fraction, primary pipe loss, primary hot, 10-min slope, UFH zone valve suspect; radiators from the RAMSES relay, not IN8), `plant_use_cases.yaml` (v5: gas by circuit and underfloor zone in kWh and £ with week/month/quarter totals, pasteurisation, UFH pump without heat, top-up detector), `plant_fdd_f23.yaml` (phantom underfloor call, FDD F23 / A051).
+- `heating_plant_alerts.yaml`: "zone calling but not warming" held for 6 h after a controller returns to Auto (new `input_datetime.heating_mode_restored` + recorder automation).
+- Dashboards: `ufh-manifold-card.yaml` v3 (primary, mixing fraction, pipe loss, zone valve suspect); new `plant-use-cases-cards.yaml`.
+- New docs 23 (primary probe, mixing, condensing by circuit, gas split) and 24 (room thermal performance and heating strategy). Addenda: doc 04 (two sealed-manifold runs, passing isolating valve proven, cold-day test: leak only when the underfloor runs, leak vs heating hours, vent-cap test), doc 05 (left zone valve passing since at least 2 Dec), doc 15 (recovery hold).
+- `tools/`: ten read-only analysis scripts (sealtest, primary, condense, usecases, insight, lagcheck, test0, cooldown, heatloss3, schedinfer).
+- README: short version, status (13 Dec), points badge 31, repository map.
+
 ## [0.26.1] - 2026-12-10 (batch 36, photos)
 - 14 photos and screenshots (location data stripped, resized): transducer commissioning (7 Dec), drain cock and reducer, magnetite, manifold joints and air vents (doc 04); left zone valve label and head off (doc 05); loft lagging (doc 20, new addendum: lagging completed).
 

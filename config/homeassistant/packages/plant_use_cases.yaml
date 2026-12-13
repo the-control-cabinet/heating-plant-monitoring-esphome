@@ -1,0 +1,484 @@
+# =========================================================
+# Plant use cases (12 Dec 2026, v5 21:30: radiators = RAMSES bdr_13_258561_active minus left reheats (IN8 is the boiler
+#   switched live for ANY circuit until Stage 2 - established 21 Nov, wrongly used as 'radiators' in v1-v4); v4 11:15: week / month / quarter totals; v3 11:00: pasteurisation push held until a full week of data; v2 00:50 + £): gas split by circuit and by underfloor zone, in kWh and £, cylinder pasteurisation, UFH pump without heat,
+# heating top-up detector. Home Assistant package: /config/packages/plant_use_cases.yaml
+#
+# All entity IDs as checked on the live system (control-room optos, burner, boiler pressure/return,
+# cylinder probes dhw_07_*, binary_sensor.ufh_primary_hot from plant_ufh_primary).
+# £: unit rate from the Octopus Energy integration's current gas rate (found by pattern, so no meter number
+#   appears in this file). Standing charge is NOT allocated (fixed per day whatever the use).
+# Per underfloor zone: each minute the burner fires for the underfloor only, that minute's gas is shared
+#   across the six zones in proportion to their demand (sensor.ufh_zone_demand_*). Shared calls stay 'shared'.
+# kWh are estimates (burner time x average firing rate); check the daily total against Octopus and adjust
+#   input_number.boiler_firing_rate_kw so they agree.
+# Reloads: Template entities, History stats, Input numbers, Automations.
+# Nothing here notifies except the weekly pasteurisation check (Sun 18:00, only if a cylinder missed it).
+# =========================================================
+
+input_number:
+  boiler_firing_rate_kw:
+    name: "Boiler average firing rate"
+    min: 5
+    max: 30
+    step: 0.5
+    unit_of_measurement: "kW"
+    initial: 15.5          # from 29 Nov LTS: 14.5-16 kW average while firing (gas / firing hours)
+    mode: box
+
+template:
+  - binary_sensor:
+      # ---------- 3. Gas split by circuit: what the burner is firing for, right now ----------
+      # Exclusive buckets; overlaps go to 'shared' so nothing is counted twice.
+      - name: "Burner For UFH Only"
+        unique_id: burner_for_ufh_only
+        default_entity_id: binary_sensor.burner_for_ufh_only
+        state: >
+          {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+          {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive','on') %}
+          {% set n = [is_state(c ~ 'opto_in7_ufh_relay','on'), is_state('binary_sensor.bdr_13_258561_active','on') and not l,
+                      l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive','on')] %}
+          {{ is_state(c ~ 'boiler_burner_on','on') and n[0] and (n | select | list | count) == 1 }}
+      - name: "Burner For Radiators Only"
+        unique_id: burner_for_radiators_only
+        default_entity_id: binary_sensor.burner_for_radiators_only
+        state: >
+          {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+          {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive','on') %}
+          {% set n = [is_state(c ~ 'opto_in7_ufh_relay','on'), is_state('binary_sensor.bdr_13_258561_active','on') and not l,
+                      l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive','on')] %}
+          {{ is_state(c ~ 'boiler_burner_on','on') and n[1] and (n | select | list | count) == 1 }}
+      - name: "Burner For Left Cylinder Only"
+        unique_id: burner_for_left_cylinder_only
+        default_entity_id: binary_sensor.burner_for_left_cylinder_only
+        state: >
+          {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+          {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive','on') %}
+          {% set n = [is_state(c ~ 'opto_in7_ufh_relay','on'), is_state('binary_sensor.bdr_13_258561_active','on') and not l,
+                      l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive','on')] %}
+          {{ is_state(c ~ 'boiler_burner_on','on') and n[2] and (n | select | list | count) == 1 }}
+      - name: "Burner For Right Cylinder Only"
+        unique_id: burner_for_right_cylinder_only
+        default_entity_id: binary_sensor.burner_for_right_cylinder_only
+        state: >
+          {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+          {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive','on') %}
+          {% set n = [is_state(c ~ 'opto_in7_ufh_relay','on'), is_state('binary_sensor.bdr_13_258561_active','on') and not l,
+                      l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive','on')] %}
+          {{ is_state(c ~ 'boiler_burner_on','on') and n[3] and (n | select | list | count) == 1 }}
+      - name: "Burner For Shared Calls"
+        unique_id: burner_for_shared_calls
+        default_entity_id: binary_sensor.burner_for_shared_calls
+        state: >
+          {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+          {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive','on') %}
+          {% set n = [is_state(c ~ 'opto_in7_ufh_relay','on'), is_state('binary_sensor.bdr_13_258561_active','on') and not l,
+                      l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive','on')] %}
+          {{ is_state(c ~ 'boiler_burner_on','on') and (n | select | list | count) >= 2 }}
+
+      # ---------- 4. Cylinder pasteurisation: at or above 60 °C now ----------
+      - name: "Left Cylinder At 60"
+        unique_id: left_cylinder_at_60
+        default_entity_id: binary_sensor.left_cylinder_at_60
+        state: "{{ states('sensor.dhw_07_045307_temperature') | float(0) >= 60 }}"
+      - name: "Right Cylinder At 60"
+        unique_id: right_cylinder_at_60
+        default_entity_id: binary_sensor.right_cylinder_at_60
+        state: "{{ states('sensor.dhw_07_040975_temperature') | float(0) >= 60 }}"
+
+      # ---------- 5. UFH pump running without heat ----------
+      # Pump on, UFH relay off and the primary not hot: the floor is being circulated with no boiler heat.
+      - name: "UFH Pump Without Heat"
+        unique_id: ufh_pump_without_heat
+        default_entity_id: binary_sensor.ufh_pump_without_heat
+        state: >
+          {{ is_state('binary_sensor.understairs_ufh_pump_running', 'on')
+             and is_state('binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay', 'off')
+             and is_state('binary_sensor.ufh_primary_hot', 'off') }}
+
+  # ---------- 6. Heating top-up detector ----------
+  # Every minute keeps the last 11 readings of system pressure and boiler return. A rise of > 0.10 bar
+  # within 10 min while the return warmed < 2 K and the burner is off = water added (top-up), not heat.
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: "Heating Last Top Up"
+        unique_id: heating_last_top_up
+        default_entity_id: sensor.heating_last_top_up
+        device_class: timestamp
+        state: >
+          {% set h = (this.attributes.samples | default([]))[-10:] %}
+          {% set p = states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(none) %}
+          {% set t = states('sensor.control_room_esp32_control_room_boiler_return_temperature') | float(none) %}
+          {% set prev = this.state if this.state not in ['unknown', 'unavailable', none] else none %}
+          {% if p is not none and t is not none and h | count >= 5
+                and p - (h | map(attribute=0) | min) > 0.10
+                and (t - (h | map(attribute=1) | min)) < 2
+                and is_state('binary_sensor.control_room_esp32_control_room_boiler_burner_on', 'off')
+                and (prev is none or (now() - as_datetime(prev)).total_seconds() > 1800) %}
+            {{ now().isoformat() }}
+          {% else %}{{ prev }}{% endif %}
+        attributes:
+          samples: >
+            {% set h = (this.attributes.samples | default([]))[-10:] %}
+            {% set p = states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(none) %}
+            {% set t = states('sensor.control_room_esp32_control_room_boiler_return_temperature') | float(none) %}
+            {{ h + ([[p | round(3), t | round(1)]] if p is not none and t is not none else []) }}
+          size_bar: >
+            {% set h = (this.attributes.samples | default([]))[-10:] %}
+            {% set p = states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(none) %}
+            {% set t = states('sensor.control_room_esp32_control_room_boiler_return_temperature') | float(none) %}
+            {% set prev = this.state if this.state not in ['unknown', 'unavailable', none] else none %}
+            {% if p is not none and t is not none and h | count >= 5
+                  and p - (h | map(attribute=0) | min) > 0.10
+                  and (t - (h | map(attribute=1) | min)) < 2
+                  and is_state('binary_sensor.control_room_esp32_control_room_boiler_burner_on', 'off')
+                  and (prev is none or (now() - as_datetime(prev)).total_seconds() > 1800) %}
+              {{ (p - (h | map(attribute=0) | min)) | round(2) }}
+            {% else %}{{ this.attributes.size_bar | default(none) }}{% endif %}
+
+  - sensor:
+      # ---------- 3. Estimated gas per circuit today (burner hours x average firing rate) ----------
+      - name: "Gas Today UFH Estimate"
+        unique_id: gas_today_ufh_estimate
+        default_entity_id: sensor.gas_today_ufh_estimate
+        unit_of_measurement: "kWh"
+        state_class: measurement   # v4: daily max = the day's total in statistics
+        state: "{{ (states('sensor.burner_hours_ufh_today') | float(0) * states('input_number.boiler_firing_rate_kw') | float(15.5)) | round(1) }}"
+      - name: "Gas Today Radiators Estimate"
+        unique_id: gas_today_radiators_estimate
+        default_entity_id: sensor.gas_today_radiators_estimate
+        unit_of_measurement: "kWh"
+        state_class: measurement   # v4: daily max = the day's total in statistics
+        state: "{{ (states('sensor.burner_hours_radiators_today') | float(0) * states('input_number.boiler_firing_rate_kw') | float(15.5)) | round(1) }}"
+      - name: "Gas Today Hot Water Estimate"
+        unique_id: gas_today_hot_water_estimate
+        default_entity_id: sensor.gas_today_hot_water_estimate
+        unit_of_measurement: "kWh"
+        state_class: measurement   # v4: daily max = the day's total in statistics
+        state: >
+          {{ ((states('sensor.burner_hours_left_cylinder_today') | float(0) + states('sensor.burner_hours_right_cylinder_today') | float(0))
+              * states('input_number.boiler_firing_rate_kw') | float(15.5)) | round(1) }}
+      - name: "Gas Today Shared Estimate"
+        unique_id: gas_today_shared_estimate
+        default_entity_id: sensor.gas_today_shared_estimate
+        unit_of_measurement: "kWh"
+        state_class: measurement   # v4: daily max = the day's total in statistics
+        state: "{{ (states('sensor.burner_hours_shared_today') | float(0) * states('input_number.boiler_firing_rate_kw') | float(15.5)) | round(1) }}"
+      # ---------- 4. Pasteurisation due: < 1 h at >= 60 °C in the last 7 days ----------
+      - name: "Cylinders Pasteurised This Week"
+        unique_id: cylinders_pasteurised_this_week
+        default_entity_id: sensor.cylinders_pasteurised_this_week
+        state: >
+          {% set l = states('sensor.left_cylinder_hours_at_60_7d') | float(0) >= 1 %}
+          {% set r = states('sensor.right_cylinder_hours_at_60_7d') | float(0) >= 1 %}
+          {{ 'both' if l and r else ('left only' if l else ('right only' if r else 'neither')) }}
+
+  # ---------- £ and per-zone split ----------
+  - sensor:
+      - name: "Gas Unit Rate"
+        unique_id: gas_unit_rate_for_split
+        default_entity_id: sensor.gas_unit_rate_for_split
+        unit_of_measurement: "GBP/kWh"
+        state: >
+          {% set r = states.sensor | selectattr('entity_id', 'search', '^sensor\\.octopus_energy_gas_.*_current_rate$') | map(attribute='state') | list %}
+          {{ r[0] | float if r and r[0] | is_number else none }}
+      - name: "Gas Cost Today UFH"
+        unique_id: gas_cost_today_ufh
+        default_entity_id: sensor.gas_cost_today_ufh
+        unit_of_measurement: "GBP"
+        state_class: measurement   # v4: daily max = the day's total in statistics
+        availability: "{{ has_value('sensor.gas_unit_rate_for_split') }}"
+        state: "{{ (states('sensor.gas_today_ufh_estimate') | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}"
+      - name: "Gas Cost Today Radiators"
+        unique_id: gas_cost_today_radiators
+        default_entity_id: sensor.gas_cost_today_radiators
+        unit_of_measurement: "GBP"
+        state_class: measurement   # v4: daily max = the day's total in statistics
+        availability: "{{ has_value('sensor.gas_unit_rate_for_split') }}"
+        state: "{{ (states('sensor.gas_today_radiators_estimate') | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}"
+      - name: "Gas Cost Today Hot Water"
+        unique_id: gas_cost_today_hot_water
+        default_entity_id: sensor.gas_cost_today_hot_water
+        unit_of_measurement: "GBP"
+        state_class: measurement   # v4: daily max = the day's total in statistics
+        availability: "{{ has_value('sensor.gas_unit_rate_for_split') }}"
+        state: "{{ (states('sensor.gas_today_hot_water_estimate') | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}"
+      - name: "Gas Cost Today Shared"
+        unique_id: gas_cost_today_shared
+        default_entity_id: sensor.gas_cost_today_shared
+        unit_of_measurement: "GBP"
+        state_class: measurement   # v4: daily max = the day's total in statistics
+        availability: "{{ has_value('sensor.gas_unit_rate_for_split') }}"
+        state: "{{ (states('sensor.gas_today_shared_estimate') | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}"
+
+  # Per underfloor zone, kWh today: integrates each minute of UFH-only firing, shared by zone demand. Resets at midnight.
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: "Gas Today Dining Room Estimate"
+        unique_id: gas_today_dining_room_estimate
+        default_entity_id: sensor.gas_today_dining_room_estimate
+        unit_of_measurement: "kWh"
+        state_class: total
+        state: >
+          {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+          {% set tot = namespace(v=0) %}
+          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+          {% set mine = states('sensor.ufh_zone_demand_dining_room') | float(0) %}
+          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
+          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
+                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
+          {{ (prev + add) | round(3) }}
+        attributes:
+          day: "{{ now().date() | string }}"
+          cost_gbp: >
+            {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
+      - name: "Gas Today Kitchen Estimate"
+        unique_id: gas_today_kitchen_estimate
+        default_entity_id: sensor.gas_today_kitchen_estimate
+        unit_of_measurement: "kWh"
+        state_class: total
+        state: >
+          {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+          {% set tot = namespace(v=0) %}
+          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+          {% set mine = states('sensor.ufh_zone_demand_kitchen') | float(0) %}
+          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
+          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
+                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
+          {{ (prev + add) | round(3) }}
+        attributes:
+          day: "{{ now().date() | string }}"
+          cost_gbp: >
+            {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
+      - name: "Gas Today Family Room Estimate"
+        unique_id: gas_today_family_room_estimate
+        default_entity_id: sensor.gas_today_family_room_estimate
+        unit_of_measurement: "kWh"
+        state_class: total
+        state: >
+          {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+          {% set tot = namespace(v=0) %}
+          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+          {% set mine = states('sensor.ufh_zone_demand_family_room') | float(0) %}
+          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
+          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
+                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
+          {{ (prev + add) | round(3) }}
+        attributes:
+          day: "{{ now().date() | string }}"
+          cost_gbp: >
+            {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
+      - name: "Gas Today Lounge Estimate"
+        unique_id: gas_today_lounge_estimate
+        default_entity_id: sensor.gas_today_lounge_estimate
+        unit_of_measurement: "kWh"
+        state_class: total
+        state: >
+          {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+          {% set tot = namespace(v=0) %}
+          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+          {% set mine = states('sensor.ufh_zone_demand_lounge') | float(0) %}
+          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
+          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
+                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
+          {{ (prev + add) | round(3) }}
+        attributes:
+          day: "{{ now().date() | string }}"
+          cost_gbp: >
+            {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
+      - name: "Gas Today Hall Estimate"
+        unique_id: gas_today_hall_estimate
+        default_entity_id: sensor.gas_today_hall_estimate
+        unit_of_measurement: "kWh"
+        state_class: total
+        state: >
+          {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+          {% set tot = namespace(v=0) %}
+          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+          {% set mine = states('sensor.ufh_zone_demand_hall') | float(0) %}
+          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
+          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
+                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
+          {{ (prev + add) | round(3) }}
+        attributes:
+          day: "{{ now().date() | string }}"
+          cost_gbp: >
+            {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
+      - name: "Gas Today Utility Room Estimate"
+        unique_id: gas_today_utility_room_estimate
+        default_entity_id: sensor.gas_today_utility_room_estimate
+        unit_of_measurement: "kWh"
+        state_class: total
+        state: >
+          {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+          {% set tot = namespace(v=0) %}
+          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+          {% set mine = states('sensor.ufh_zone_demand_utility_room') | float(0) %}
+          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
+          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
+                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
+          {{ (prev + add) | round(3) }}
+        attributes:
+          day: "{{ now().date() | string }}"
+          cost_gbp: >
+            {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
+
+  # ---------- v4: week / month / quarter totals (no utility_meter, so it reloads with Template entities) ----------
+  # At 23:59:50 each day, today's figures are added to the running total for the current week (Mon-Sun),
+  # month and quarter; a new period starts from zero. Attribute 'totals' = {source: [GBP, kWh]} for CLOSED days;
+  # the card adds today's live figures on top. Totals start from 12 Dec 2026.
+  - triggers:
+      - trigger: time
+        at: "23:59:50"
+    sensor:
+      - name: "Gas Totals Week Closed"
+        unique_id: gas_totals_week_closed
+        default_entity_id: sensor.gas_totals_week_closed
+        state: "{{ now().isocalendar()[0] ~ '-W' ~ '%02d' % now().isocalendar()[1] }}"
+        attributes:
+          totals: >
+            {% set pid = now().isocalendar()[0] ~ '-W' ~ '%02d' % now().isocalendar()[1] %}
+            {% set old = (this.attributes.totals | default({})) if this.state == pid else {} %}
+            {% set rate = states('sensor.gas_unit_rate_for_split') | float(0) %}
+            {% set ns = namespace(d={}) %}
+            {% for k, c, e in [['ufh','sensor.gas_cost_today_ufh','sensor.gas_today_ufh_estimate'],['radiators','sensor.gas_cost_today_radiators','sensor.gas_today_radiators_estimate'],['hot_water','sensor.gas_cost_today_hot_water','sensor.gas_today_hot_water_estimate'],['shared','sensor.gas_cost_today_shared','sensor.gas_today_shared_estimate'],['dining_room','','sensor.gas_today_dining_room_estimate'],['kitchen','','sensor.gas_today_kitchen_estimate'],['family_room','','sensor.gas_today_family_room_estimate'],['lounge','','sensor.gas_today_lounge_estimate'],['hall','','sensor.gas_today_hall_estimate'],['utility_room','','sensor.gas_today_utility_room_estimate']] %}
+              {% set kwh = states(e) | float(0) %}
+              {% set gbp = states(c) | float(0) if c else kwh * rate %}
+              {% set prev = old.get(k, [0, 0]) %}
+              {% set ns.d = dict(ns.d, **{k: [(prev[0] + gbp) | round(2), (prev[1] + kwh) | round(1)]}) %}
+            {% endfor %}
+            {{ ns.d }}
+      - name: "Gas Totals Month Closed"
+        unique_id: gas_totals_month_closed
+        default_entity_id: sensor.gas_totals_month_closed
+        state: "{{ now().strftime('%Y-%m') }}"
+        attributes:
+          totals: >
+            {% set pid = now().strftime('%Y-%m') %}
+            {% set old = (this.attributes.totals | default({})) if this.state == pid else {} %}
+            {% set rate = states('sensor.gas_unit_rate_for_split') | float(0) %}
+            {% set ns = namespace(d={}) %}
+            {% for k, c, e in [['ufh','sensor.gas_cost_today_ufh','sensor.gas_today_ufh_estimate'],['radiators','sensor.gas_cost_today_radiators','sensor.gas_today_radiators_estimate'],['hot_water','sensor.gas_cost_today_hot_water','sensor.gas_today_hot_water_estimate'],['shared','sensor.gas_cost_today_shared','sensor.gas_today_shared_estimate'],['dining_room','','sensor.gas_today_dining_room_estimate'],['kitchen','','sensor.gas_today_kitchen_estimate'],['family_room','','sensor.gas_today_family_room_estimate'],['lounge','','sensor.gas_today_lounge_estimate'],['hall','','sensor.gas_today_hall_estimate'],['utility_room','','sensor.gas_today_utility_room_estimate']] %}
+              {% set kwh = states(e) | float(0) %}
+              {% set gbp = states(c) | float(0) if c else kwh * rate %}
+              {% set prev = old.get(k, [0, 0]) %}
+              {% set ns.d = dict(ns.d, **{k: [(prev[0] + gbp) | round(2), (prev[1] + kwh) | round(1)]}) %}
+            {% endfor %}
+            {{ ns.d }}
+      - name: "Gas Totals Quarter Closed"
+        unique_id: gas_totals_quarter_closed
+        default_entity_id: sensor.gas_totals_quarter_closed
+        state: "{{ now().year ~ '-Q' ~ ((now().month - 1) // 3 + 1) }}"
+        attributes:
+          totals: >
+            {% set pid = now().year ~ '-Q' ~ ((now().month - 1) // 3 + 1) %}
+            {% set old = (this.attributes.totals | default({})) if this.state == pid else {} %}
+            {% set rate = states('sensor.gas_unit_rate_for_split') | float(0) %}
+            {% set ns = namespace(d={}) %}
+            {% for k, c, e in [['ufh','sensor.gas_cost_today_ufh','sensor.gas_today_ufh_estimate'],['radiators','sensor.gas_cost_today_radiators','sensor.gas_today_radiators_estimate'],['hot_water','sensor.gas_cost_today_hot_water','sensor.gas_today_hot_water_estimate'],['shared','sensor.gas_cost_today_shared','sensor.gas_today_shared_estimate'],['dining_room','','sensor.gas_today_dining_room_estimate'],['kitchen','','sensor.gas_today_kitchen_estimate'],['family_room','','sensor.gas_today_family_room_estimate'],['lounge','','sensor.gas_today_lounge_estimate'],['hall','','sensor.gas_today_hall_estimate'],['utility_room','','sensor.gas_today_utility_room_estimate']] %}
+              {% set kwh = states(e) | float(0) %}
+              {% set gbp = states(c) | float(0) if c else kwh * rate %}
+              {% set prev = old.get(k, [0, 0]) %}
+              {% set ns.d = dict(ns.d, **{k: [(prev[0] + gbp) | round(2), (prev[1] + kwh) | round(1)]}) %}
+            {% endfor %}
+            {{ ns.d }}
+
+sensor:
+  # 3. burner hours per circuit today
+  - platform: history_stats
+    name: "Burner Hours UFH Today"
+    unique_id: burner_hours_ufh_today
+    entity_id: binary_sensor.burner_for_ufh_only
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "Burner Hours Radiators Today"
+    unique_id: burner_hours_radiators_today
+    entity_id: binary_sensor.burner_for_radiators_only
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "Burner Hours Left Cylinder Today"
+    unique_id: burner_hours_left_cylinder_today
+    entity_id: binary_sensor.burner_for_left_cylinder_only
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "Burner Hours Right Cylinder Today"
+    unique_id: burner_hours_right_cylinder_today
+    entity_id: binary_sensor.burner_for_right_cylinder_only
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: "Burner Hours Shared Today"
+    unique_id: burner_hours_shared_today
+    entity_id: binary_sensor.burner_for_shared_calls
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+  # 4. hours at >= 60 °C, rolling 7 days
+  - platform: history_stats
+    name: "Left Cylinder Hours At 60 7d"
+    unique_id: left_cylinder_hours_at_60_7d
+    entity_id: binary_sensor.left_cylinder_at_60
+    state: "on"
+    type: time
+    end: "{{ now() }}"
+    duration:
+      days: 7
+  - platform: history_stats
+    name: "Right Cylinder Hours At 60 7d"
+    unique_id: right_cylinder_hours_at_60_7d
+    entity_id: binary_sensor.right_cylinder_at_60
+    state: "on"
+    type: time
+    end: "{{ now() }}"
+    duration:
+      days: 7
+  # 5. pump without heat today
+  - platform: history_stats
+    name: "UFH Pump Without Heat Today"
+    unique_id: ufh_pump_without_heat_today
+    entity_id: binary_sensor.ufh_pump_without_heat
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+automation:
+  - id: cylinder_pasteurisation_weekly_check
+    alias: "Cylinder pasteurisation weekly check"
+    description: "Sunday 18:00: push only if a cylinder spent < 1 h at >= 60 °C in the last 7 days."
+    mode: single
+    triggers:
+      - trigger: time
+        at: "18:00:00"
+    conditions:
+      - condition: time
+        weekday: [sun]
+      # v3: the 7-day history_stats only start counting when the package was loaded (12 Dec), so stay
+      # quiet until they hold a full week (first real check Sun 20 Dec).
+      - condition: template
+        value_template: "{{ now() >= as_datetime('2026-12-19T12:00:00+00:00') }}"
+      - condition: template
+        value_template: "{{ states('sensor.cylinders_pasteurised_this_week') != 'both' }}"
+    actions:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "Hot water: pasteurisation missed"
+          message: >
+            Last 7 days at 60 °C or above: left {{ states('sensor.left_cylinder_hours_at_60_7d') | float(0) | round(1) }} h,
+            right {{ states('sensor.right_cylinder_hours_at_60_7d') | float(0) | round(1) }} h (target 1 h each).
+            A one-off boost to 60 °C+ for an hour covers it.

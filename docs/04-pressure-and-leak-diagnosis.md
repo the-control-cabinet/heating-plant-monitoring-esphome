@@ -446,3 +446,30 @@ The Hall gap widens on this basis (~0.028 shut vs ~0.057 open). `leak_tracking.y
 
 ![Manifold automatic air vent 2 with a whitish-green crust round the cap](images/manifold-air-vent-2-crust-2026-12-10.jpg)
 *The second air vent: a whitish-green crust round the cap rim, the trace of a slow weep that evaporates. A suspect for part of the loss: kitchen roll round both vents, then (if the sealed manifold falls) the caps closed for 2-3 nights to split vents from loops.*
+
+## Addendum 11-13 Dec 2026: two sealed-manifold runs, a passing isolating valve, and the leak only when running
+
+**Sealed manifold, run 1 (11 Dec).** Both main manifold isolating valves shut 10:49, gauge on the manifold side. The manifold fell with its own cooling, then at 13:07 a radiator call raised the boiler side 0.11 bar and the manifold followed by the same amount with its temperature still falling. Two confounders spoiled the rest: the underfloor overrides had the wrong setpoints, so the UFH pump ran against the shut valves from ~14:40 (manifold 1.55 → 1.68 bar, 26 → 35 °C); and the expected drift back down didn't happen while the boiler pump kept running. **Let-by suspected, not proven** (said so at the time, after first over-claiming it).
+
+**Sealed manifold, run 2 (12 Dec, done properly).** Downstairs in Heating Off overnight (floor at slab temperature), upstairs heating and both hot waters off 10:17-~15:30, valves shut 10:15:
+
+| Window | Boiler side | Manifold | Manifold temperature |
+|---|---|---|---|
+| Quiet, 10:15 → 15:15 | 1.21 → 0.97 (cooling after the morning firing) | **1.60 → 1.29** | 22.8 → 21.7 °C (worth ~0.01 bar) |
+| Step, ~15:30 → 16:30 | 0.97 → 1.15 (upstairs firing) | **1.29 → 1.53** | still falling |
+
+The gap to the open-valve level (boiler + 0.309) closed 0.19 → 0.12 → 0.05 → 0.025 bar with a ~45 min time constant, and the manifold followed the boiler side **down and up** with no temperature change: **a main manifold isolating valve passes, proven.** Tightening both handles gained nothing (seat or ball, not a part-open handle). The sealed-manifold method is retired; loop isolation will use the flow-meter collars and actuators. A 0.2 L/day leak behind a valve with that time constant would hold the manifold < 0.001 bar below the boiler side, so this method can't measure an at-rest leak.
+
+**Cold day, valves open (test 0, 12-13 Dec).** Downstairs in Heating Off from Fri 22:41 to Sun 03:50, valves open (the passing valve kept the section connected even while shut). Sat 03:45 → Sun 03:45: boiler 0.982 → 0.984 bar, return 26.4 → 27.4 °C, loops 25.2 → 19.6 °C.
+
+| | Loss (1.2 bar basis) |
+|---|---|
+| Raw | **0.000** |
+| Loop-temperature corrected (40 % of the water, 0.0027 bar/K) | **0.009** |
+| Expected for 9.9 burner hours (fit below), outside mean 3.9 °C | ~0.05 |
+
+**With the underfloor cold and still the loss all but vanished**, on a cold day with ~10 h of radiator and hot-water firing. With the 30 Nov-1 Dec isolation (valves shut), that's two single-day tests in opposite valve states with one answer: **the leak needs the underfloor running** (hot water and/or pump pressure). That points away from a static leak (a screed pinhole or loose joint would leak around the clock at ~1.3 bar) and towards parts that change state when the underfloor runs. Ranked: air vents (vent 2 crust), actuator valve inserts, mixing valve spindle and pump unions, the UFH zone valve spindle, joints that open hot; a screed loop pipe is now less likely.
+
+**Leak vs heating hours (context for every nightly figure).** Nightly loss against the previous day's burner hours, 4 clean nights: ~0.006 + 0.0048 bar per burner hour (weak fit; 9 Dec, a top-up gain, excluded). Fri 11 Dec's 0.081 (10.3 burner hours on the coldest day, 3.6 °C) sits ~+0.026 above it, inside night-to-night scatter: heating hours, not a new fault.
+
+**Now running: vent caps shut (13 Dec 10:19)**, three nights; then a targeted overnight tissue round on the moving/heated parts; then loops isolated in halves.

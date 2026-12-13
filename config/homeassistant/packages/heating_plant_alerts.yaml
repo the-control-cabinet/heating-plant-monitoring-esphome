@@ -1,3 +1,7 @@
+# 13 Dec 2026: 'zone calling but not warming' stays quiet for 6 h after either Evohome controller comes back to Auto
+#   from another system mode (e.g. Heating Off for a test): recovering a cold floor at ~0.33 K/h is not a fault.
+#   New: input_datetime.heating_mode_restored + automation plant_record_heating_mode_restored.
+#   Reloads: Input datetimes, Automations.
 # 4 Dec 2026: UFH manifold (understairs board, ufh_manifold.yaml) added to three messages: the short-cycling
 #   alert shows manifold flow/return and the HCC80R state when the UFH relay is calling; "zone calling but not
 #   warming" gives the manifold readings (hot manifold = that zone's actuator or loop; cold = boiler or mixing
@@ -80,6 +84,12 @@
 #              no firing within 3 minutes, or a second ignition attempt (retry) before firing
 #              (14 Nov 15:56: firing came ~110 s after the attempt with no retry, counted falsely at 90 s).
  
+input_datetime:
+  heating_mode_restored:
+    name: "Heating mode restored to Auto"
+    has_date: true
+    has_time: true
+
 input_boolean:
   alerts_boiler_pressure:
     name: "Alerts: boiler pressure"
@@ -1032,6 +1042,29 @@ automation:
                | selectattr('attributes.current_temperature', 'lt', 5.5)
                | map(attribute='name') | join(', ') }}
  
+  - id: plant_record_heating_mode_restored
+    alias: "Plant: record when a controller returns to Auto"
+    description: "Stamps input_datetime.heating_mode_restored so the 'not warming' alert can hold off during recovery."
+    mode: single
+    trigger:
+      - platform: state
+        entity_id:
+          - climate.ctl_01_169754
+          - climate.ctl_01_064696
+        attribute: system_mode
+    condition:
+      - condition: template
+        value_template: >
+          {% set n = (trigger.to_state.attributes.system_mode or {}).get('system_mode') if trigger.to_state else none %}
+          {% set o = (trigger.from_state.attributes.system_mode or {}).get('system_mode') if trigger.from_state else none %}
+          {{ n == 'auto' and o not in [none, 'auto'] }}
+    action:
+      - service: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.heating_mode_restored
+        data:
+          timestamp: "{{ now().timestamp() }}"
+
   - id: plant_alert_zone_stuck
     alias: "Plant alert: zone calling but not warming"
     mode: single
@@ -1049,6 +1082,12 @@ automation:
           {% endfor %}
           {{ ns.n > 0 }}
         for: "02:00:00"
+    condition:
+      # 13 Dec: hold off for 6 h after a controller returns to Auto (cold-floor recovery after a test)
+      - condition: template
+        value_template: >
+          {% set r = states('input_datetime.heating_mode_restored') %}
+          {{ r in ['unknown', 'unavailable', ''] or (now() - as_local(as_datetime(r))).total_seconds() > 21600 }}
     action:
       - service: notify.mobile_app_jamess_iphone
         data:

@@ -1,3 +1,4 @@
+# ufh-manifold-card.yaml v3 11 Dec: + primary flow, mixing fraction, primary pipe loss, zone valve suspect.
 type: vertical-stack
 cards:
   - type: entities
@@ -13,6 +14,14 @@ cards:
       - entity: sensor.ufh_zone_demand_max
         name: Highest zone demand
       - type: divider
+      - entity: sensor.understairs_ufh_primary_flow_temperature
+        name: Primary in (from boiler)
+      - entity: sensor.ufh_mixing_fraction
+        name: Mixing fraction (pumping)
+      - entity: sensor.ufh_primary_pipe_loss
+        name: Boiler flow minus primary (calling)
+      - entity: binary_sensor.ufh_zone_valve_suspect_passing
+        name: Zone valve passing (suspect)
       - entity: sensor.understairs_ufh_manifold_flow_temperature
         name: Flow to loops
       - entity: sensor.understairs_ufh_manifold_return_temperature
@@ -47,12 +56,14 @@ cards:
     min_y_axis: 20
     max_y_axis: 80
     entities:
-      - entity: sensor.understairs_ufh_manifold_flow_temperature
-        name: Flow
-      - entity: sensor.understairs_ufh_manifold_return_temperature
-        name: Return
       - entity: sensor.control_room_esp32_control_room_boiler_flow_temperature
         name: Boiler flow
+      - entity: sensor.understairs_ufh_primary_flow_temperature
+        name: Primary in
+      - entity: sensor.understairs_ufh_manifold_flow_temperature
+        name: Flow to loops
+      - entity: sensor.understairs_ufh_manifold_return_temperature
+        name: Return
   - type: history-graph
     title: Pressure (48 h)
     hours_to_show: 48
