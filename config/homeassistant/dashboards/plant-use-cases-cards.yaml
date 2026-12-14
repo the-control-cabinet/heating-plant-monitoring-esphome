@@ -1,15 +1,17 @@
-# plant-use-cases-cards.yaml v2 (12 Dec 2026 11:15) - one vertical stack: paste as a Manual card (whole file).
-# Needs plant_use_cases.yaml v4 (week / month / quarter totals). Totals count from 12 Dec 2026.
+# plant-use-cases-cards.yaml v4 (13 Dec 2026 18:00: + radiator zones; needs plant_use_cases v8)
+# was v3 (13 Dec 2026 17:45) - one vertical stack: paste as a Manual card (whole file).
+# Needs plant_use_cases.yaml v7: shared burner time is split between the circuits calling, so there is no 'Shared' row any more
+# (a 'Shared (before 14 Dec)' row appears only while a week/month/quarter still holds Saturday's shared figure). Totals count from 12 Dec 2026.
 type: vertical-stack
 cards:
   - type: markdown
-    title: Gas by use (estimate, excl. standing charge)
+    title: Gas by use (meter-based, excl. standing charge)
     content: |
       {% set rate = states('sensor.gas_unit_rate_for_split') | float(0) %}
       {% set pid = {'week': now().isocalendar()[0] ~ '-W' ~ '%02d' % now().isocalendar()[1],
                     'month': now().strftime('%Y-%m'),
                     'quarter': now().year ~ '-Q' ~ ((now().month - 1) // 3 + 1)} %}
-      {% set uses = [['ufh', 'Underfloor'], ['radiators', 'Radiators'], ['hot_water', 'Hot water'], ['shared', 'Shared']] %}
+      {% set uses = [['ufh', 'Underfloor'], ['radiators', 'Radiators'], ['hot_water', 'Hot water'], ['shared', 'Shared (before 14 Dec)']] %}
       {% macro closed(per, k, i) -%}
         {%- set e = 'sensor.gas_totals_' ~ per ~ '_closed' -%}
         {%- set t = state_attr(e, 'totals') if states(e) == pid[per] else none -%}
@@ -19,8 +21,9 @@ cards:
       |:--|--:|--:|--:|--:|
       {% set tot = namespace(d=0, w=0, m=0, q=0, kd=0, kw=0, km=0, kq=0) -%}
       {% for k, label in uses -%}
-      {% set g = states('sensor.gas_cost_today_' ~ k) | float(0) -%}
-      {% set h = states('sensor.gas_today_' ~ k ~ '_estimate') | float(0) -%}
+      {% set g = 0 if k == 'shared' else states('sensor.gas_cost_today_' ~ k) | float(0) -%}
+      {% set h = 0 if k == 'shared' else states('sensor.gas_today_' ~ k ~ '_estimate') | float(0) -%}
+      {% if k == 'shared' and (closed('quarter', k, 0) | float) == 0 %}{% continue %}{% endif -%}
       {% set w = g + closed('week', k, 0) | float -%}{% set m = g + closed('month', k, 0) | float -%}{% set q = g + closed('quarter', k, 0) | float -%}
       {% set tot.d = tot.d + g %}{% set tot.w = tot.w + w %}{% set tot.m = tot.m + m %}{% set tot.q = tot.q + q -%}
       {% set tot.kd = tot.kd + h %}{% set tot.kw = tot.kw + h + closed('week', k, 1) | float %}{% set tot.km = tot.km + h + closed('month', k, 1) | float %}{% set tot.kq = tot.kq + h + closed('quarter', k, 1) | float -%}
@@ -33,8 +36,8 @@ cards:
       radiators {{ '%.1f' % (states('sensor.burner_hours_radiators_today') | float(0)) }} h ·
       left {{ '%.1f' % (states('sensor.burner_hours_left_cylinder_today') | float(0)) }} h ·
       right {{ '%.1f' % (states('sensor.burner_hours_right_cylinder_today') | float(0)) }} h ·
-      shared {{ '%.1f' % (states('sensor.burner_hours_shared_today') | float(0)) }} h ·
-      {{ '%.2f' % (rate * 100) }} p/kWh at {{ states('input_number.boiler_firing_rate_kw') }} kW</small>
+      overlap {{ '%.1f' % (states('sensor.burner_hours_shared_today') | float(0)) }} h ({{ '%.0f' % (states('sensor.gas_today_shared_estimate') | float(0)) }} kWh, split between the circuits calling) ·
+      meter {{ '%.0f' % (states('sensor.gas_today_actual') | float(0)) }} kWh · {{ '%.2f' % (rate * 100) }} p/kWh</small>
 
   - type: markdown
     title: Underfloor zones (£, estimate)
@@ -56,6 +59,31 @@ cards:
       | {{ label }} | £{{ '%.2f' % g }} | £{{ '%.2f' % (g + closed('week', k) | float) }} | £{{ '%.2f' % (g + closed('month', k) | float) }} | £{{ '%.2f' % (g + closed('quarter', k) | float) }} |
       {% endfor %}
 
+  - type: markdown
+    title: Radiator zones (£, estimate)
+    content: |
+      {% set rate = states('sensor.gas_unit_rate_for_split') | float(0) %}
+      {% set pid = {'week': now().isocalendar()[0] ~ '-W' ~ '%02d' % now().isocalendar()[1],
+                    'month': now().strftime('%Y-%m'),
+                    'quarter': now().year ~ '-Q' ~ ((now().month - 1) // 3 + 1)} %}
+      {% set kwh = state_attr('sensor.gas_today_radiator_zones', 'kwh') or {} %}
+      {% set names = state_attr('sensor.gas_today_radiator_zones', 'names') or {} %}
+      {% macro closed(per, k) -%}
+        {%- set e = 'sensor.gas_totals_' ~ per ~ '_closed' -%}
+        {%- set t = state_attr(e, 'totals') if states(e) == pid[per] else none -%}
+        {{- (t.get('rad_' ~ k, [0, 0])[0] if t else 0) -}}
+      {%- endmacro %}
+      {% if kwh %}
+      | | Today | Week | Month | Quarter |
+      |:--|--:|--:|--:|--:|
+      {% for k in kwh.keys() | sort -%}
+      {% set g = kwh[k] * rate -%}
+      | {{ names.get(k, 'Zone ' ~ k) }} | £{{ '%.2f' % g }} | £{{ '%.2f' % (g + closed('week', k) | float) }} | £{{ '%.2f' % (g + closed('month', k) | float) }} | £{{ '%.2f' % (g + closed('quarter', k) | float) }} |
+      {% endfor %}
+
+      <small>Split by zone heat demand while the radiators call. Counts from 13 Dec 18:00; today's split reflects only the hours since then.</small>
+      {% else %}No radiator zones found yet (wait one minute after reloading).{% endif %}
+
   - type: statistics-graph
     title: Gas £ per day by use
     chart_type: bar
@@ -70,8 +98,6 @@ cards:
         name: Radiators
       - entity: sensor.gas_cost_today_hot_water
         name: Hot water
-      - entity: sensor.gas_cost_today_shared
-        name: Shared
 
   - type: markdown
     title: Hot water hygiene and plant checks

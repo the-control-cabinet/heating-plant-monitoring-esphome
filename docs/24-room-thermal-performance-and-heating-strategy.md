@@ -40,15 +40,21 @@ Evohome optimum start is on (morning starts move with the weather, e.g. Dining 0
 
 ## 4. What it means
 
-- **Recovery ~0.33 K/h** after the cold day (Kitchen 17.1 → 19.0 °C in ~6 h at 85-91 % demand), capped by hub moderation as much as by the floor ([doc 23 §2](23-ufh-primary-probe-mixing-condensing-and-gas-split.md)).
-- **Rooms coast rather than cool:** from 20 °C at 21:00 they reach ~15-17 °C by morning on a cold night, not 12, and then need 9-12 h to climb back; short comfort windows mostly end before the room arrives.
+- **Recovery ~0.8-0.9 K/h while a zone is calling** (corrected 13 Dec: Dining 15.9 → 18.3 °C 06:00-09:00, Family 15.8 → 18.4, Hall 16.4 → 18.8). The first figure of ~0.33 K/h averaged in hours when the zones were not calling (Kitchen's setpoint stayed at 12 °C until 06:05) and was wrong. Hub moderation still limits it ([doc 23 §2](23-ufh-primary-probe-mixing-condensing-and-gas-split.md)).
+- **Rooms coast rather than cool:** from 20 °C at 21:00 they reach ~15-17 °C by morning on a cold night, not 12; at ~0.85 K/h that is 3-6 h of calling to climb back, so optimum start can recover a morning if it starts early enough, but 0.5-2 h comfort windows still end before the room arrives.
 - **Gas follows the average room temperature.** Deep setbacks save gas; they just deliver little comfort with this floor. Blocks of 30-60 min can't move the room at all.
 - **The underfloor is the efficient circuit** (66 % condensing) and is best run steadily at low demand; short high-demand bursts add short cycling.
 
-## 5. Recommendations (for decision)
+## 5. Recommendations (under revision, 14 Dec)
+
+The recovery correction (§4) makes 12 °C setbacks more workable than first thought, so recommendation 2 is being re-derived; 1, 3 and 4 stand.
 
 1. Drop blocks too short to work (Utility 07:00-07:30; weekend lunch blocks): small saving, no comfort change.
 2. Raise the setback in used rooms (Dining, Kitchen, Family) from 12 to ~17 °C so mornings reach comfort: roughly +5-8 % underfloor gas in cold weather, less when mild.
 3. Lounge evenings-only can't reach 20 °C from 12 °C: 16 °C background with 19 °C evening, or accept cooler.
 4. Hall and Utility evening unchanged.
 5. After any change, re-run `schedinfer.py`, `heatloss3.py` and gas per degree-day after 1-2 weeks. Stage 3 (HA/OpenTherm control without hub moderation) is what makes deep setbacks viable again.
+
+## 6. Addendum 13-14 Dec 2026: who uses the underfloor gas
+
+With gas now split per minute between the circuits calling and per underfloor zone by demand ([doc 23 §6](23-ufh-primary-probe-mixing-condensing-and-gas-split.md)), the first full measured day (13 Dec, recalculated from midnight history) gave: Lounge **41 %**, Dining 21 %, Family 16 %, Kitchen 13 %, Hall 10 %, Utility 0 %. The Lounge called for only 3.5 h (Dining 8.8 h) but alone and at high demand, often as the only zone open: 184 min of single-zone underfloor firing that day, the manifold's hot, low-flow case ([doc 25](25-boiler-cycling-baseline-and-relay-trial.md)). Its work-per-degree index is mid-range (0.92), so the lever is the **schedule** (a longer, gentler evening window or a shallower setback), not the room. To be judged on ordinary weekdays before any change.

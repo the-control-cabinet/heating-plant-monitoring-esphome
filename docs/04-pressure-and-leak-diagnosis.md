@@ -473,3 +473,32 @@ The gap to the open-valve level (boiler + 0.309) closed 0.19 → 0.12 → 0.05 �
 **Leak vs heating hours (context for every nightly figure).** Nightly loss against the previous day's burner hours, 4 clean nights: ~0.006 + 0.0048 bar per burner hour (weak fit; 9 Dec, a top-up gain, excluded). Fri 11 Dec's 0.081 (10.3 burner hours on the coldest day, 3.6 °C) sits ~+0.026 above it, inside night-to-night scatter: heating hours, not a new fault.
 
 **Now running: vent caps shut (13 Dec 10:19)**, three nights; then a targeted overnight tissue round on the moving/heated parts; then loops isolated in halves.
+
+
+## Addendum 13-14 Dec 2026: a method error caught, the leak follows underfloor hot flow, and an elimination order
+
+**A method error, caught and corrected.** A quick review script (and the cold-day script, `tools/test0.py` v1) applied the 1.2 bar basis factor to each *absolute* pressure instead of to the *difference*. That factor is almost flat across the working range (0.8 bar → 1.19, 1.0 → 1.21), so every night came out ~0. Corrected (`tools/leakfix.py`, `test0.py` v2: temperature-correct each 03:45 reading, take the difference, then scale it), every night matches the live `sensor.heating_leak_rate_norm` to within 0.006. **The cold-day verdict stands** (raw 0.001, loop-corrected 0.010): its true change happened to be ~0, so the bug gave the same answer. Lesson: test a transform on a known non-zero case, not only on the case you expect to be zero.
+
+**Vent caps night 1 (13→14 Dec).** Outside mean 8.9 °C (min 8.1), 11.1 burner hours (the floor reheating after the cold day), underfloor pump 10.0 h: loss **0.113 bar/day** (1.2 bar basis) against 0.059 expected from burner hours. The first 6.5 h of the window were before the caps were shut. Leaning, not proven: shutting the vents did not cut the loss.
+
+**What the loss follows (7 nights, top-up excluded, `tools/dose2.py`):**
+
+| Fitted against | r |
+|---|---|
+| Underfloor valve open **and** pump running (hot flow) | **+0.81** |
+| Underfloor valve open | +0.79 |
+| Underfloor pump running | +0.76 |
+| Burner hours | +0.34 |
+| Pump running with the valve shut (cold circulation) | +0.40 |
+| Valve open with the pump off (hot, still primary) | +0.31 |
+| Radiator relay | −0.15 |
+
+The cold-day night (pump 0 h, radiators 9.9 h) lost 0.001. The expected loss is now taken from underfloor pump hours (**0.003 + 0.0072 bar per pump hour**), live in `leak_tracking.yaml` v5 with the residual on the leak card. Leaning: the leak needs **hot water flowing** through the underfloor circuit (a joint or seal that opens when hot), not cold pump pressure. Weak: the pump-only and valve-only hours are small and the zero night dominates every fit.
+
+**Which zone? None stands out (`tools/zonefp2.py`, demand-weighted, hub and HCC80R outputs agree):** Family +0.88, Dining +0.82, Kitchen +0.81, Lounge +0.72, Hall +0.47 (weakest, consistent with the Hall block-2 refutation), all zones together +0.85. One leaking loop should beat the total; none does, so the loss follows **total** underfloor hot flow: the common path (pump group, manifold body, zone valve, primary run including the loft) or several loops, the first more likely.
+
+**Checks done:** kitchen roll overnight under the actuator pins, mixing valve spindle, pump unions and zone valve spindle: all dry; no gurgling or flow meter change with the vent caps shut.
+
+**Elimination order (decided 14 Dec), accessible parts first:** vent-cap nights 2-3 → hot tissue and crust look on the accessible joints (zone valve body and unions, understairs primaries, manifold) → **loops in halves** by weighted share (A: Dining + Family 52 %; B: Kitchen + Lounge + Hall 48 %), the only step that separates the loops from everything upstream (which stays live either way) → the loft run only if the halves show "upstream" (thermal imaging, or a pressure test of the primary leg alone). A loft humidity check was considered and dropped: the only sensor is in the loft above the eaves where the run is.
+
+**Expansion vessel:** checked with `tools/vessel.py` (pressure rise per K between a 30 °C and a 50 °C return in each cold morning warm-up, normalised for system pressure; a rising trend = charge falling).

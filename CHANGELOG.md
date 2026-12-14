@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.28.0] - 2026-12-14 (batch 39)
+- `plant_use_cases.yaml` **v8.3**: gas from the smart meter's actual kWh (v6), shared minutes split per minute between the circuits calling (v7, checked against a half-hourly regression), underfloor zones scaled to actual underfloor gas, radiator zones by TRV demand with hub names at runtime (v8), midnight carry-over fix (v8.3). Cards v4 (radiator zones table, meter-based totals).
+- `leak_tracking.yaml` **v5**: UFH pump hours 24 h, expected loss from pump hours and the residual; report puts weather and heating hours first; duplicate change-weighted outside-mean sensor removed. New `leak-card.yaml`.
+- `tools/test0.py` **v2**: the 1.2 bar basis now scales the difference (v1 scaled absolute pressures; verdict unchanged). New tools: `splitfit.py`, `singlezone.py`, `burnend.py`, `relaycost.py`, `leakfix.py`, `dose2.py`, `zonefp2.py`, `vessel.py`.
+- Docs: 04 addendum (method error, leak vs underfloor hot flow, zone fingerprint, elimination order), 23 §6 (gas split v6-v8.3), 24 (recovery corrected to ~0.8-0.9 K/h, who uses the underfloor gas, recommendations under revision), **new 25** (boiler cycling baseline, relay trial reopened). README findings, status (14 Dec), maps.
+
 ## [0.27.0] - 2026-12-13 (batch 38)
 - Understairs firmware **v4.4**: + "UFH Primary Flow Temperature" (GPIO7, 10k pull-up fed from GPIO15 held high); live copy in `config/esphome/understairs-monitor.yaml`.
 - New packages: `plant_ufh_primary.yaml` (v4: mixing fraction, primary pipe loss, primary hot, 10-min slope, UFH zone valve suspect; radiators from the RAMSES relay, not IN8), `plant_use_cases.yaml` (v5: gas by circuit and underfloor zone in kWh and £ with week/month/quarter totals, pasteurisation, UFH pump without heat, top-up detector), `plant_fdd_f23.yaml` (phantom underfloor call, FDD F23 / A051).

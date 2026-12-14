@@ -1,0 +1,31 @@
+# leak-card.yaml v1 (14 Dec 2026) - paste as a Manual card (whole file). Needs leak_tracking.yaml v5.
+# Order follows the standing rule: weather and heating hours first, then the loss against what they predict.
+type: vertical-stack
+cards:
+  - type: markdown
+    title: Heating leak (last night)
+    content: |
+      {% set n = states('sensor.heating_leak_rate_norm') %}{% set e = states('sensor.heating_leak_expected') %}{% set r = states('sensor.heating_leak_residual') %}
+      | | |
+      |:--|--:|
+      | Outside mean (24 h) | {{ states('sensor.outside_temperature_mean_24h') }} °C |
+      | UFH pump | {{ state_attr('sensor.heating_leak_expected', 'ufh_pump_h') }} h |
+      | Burner | {{ state_attr('sensor.heating_leak_rate', 'burner_h') }} h |
+      | **Loss (1.2 bar basis)** | **{{ n }} bar/d** |
+      | Expected from UFH pump hours | {{ e }} bar/d |
+      | Residual | {{ r }} bar/d |
+      | Pressure (26 °C) | {{ states('sensor.boiler_pressure_nightly_26c') }} bar |
+
+      <small>Expected = {{ state_attr('sensor.heating_leak_expected', 'fit') }}. Residual near 0 = normal for the hours run; a test that removes the leak shows as residual ≈ −expected.</small>
+  - type: statistics-graph
+    title: Nightly loss vs expected (bar/d, 1.2 bar basis)
+    chart_type: line
+    period: day
+    days_to_show: 30
+    stat_types:
+      - max
+    entities:
+      - entity: sensor.heating_leak_rate_norm
+        name: Loss
+      - entity: sensor.heating_leak_expected
+        name: Expected (UFH pump h)

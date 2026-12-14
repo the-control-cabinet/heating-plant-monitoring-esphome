@@ -22,14 +22,17 @@ v = {}
 for k, t in T.items():
     v[k] = dict(p=avg(P, t), ret=avg(RET, t), loop=(avg(MR, t) + avg(MF, t)) / 2)
     print('%s 03:45  boiler %.3f bar  boiler return %.1f C  loops %.1f C' % (k, v[k]['p'], v[k]['ret'], v[k]['loop']))
-def norm(p, ret):   # same basis as the nightly figure: +0.0027 x (26 - return), then to the 1.2 bar basis
-    pc = p + 0.0027 * (26 - ret); return pc, pc * ((2.213) / (pc + 1.013)) ** 2
-a, b = norm(v['sat']['p'], v['sat']['ret']), norm(v['sun']['p'], v['sun']['ret'])
-raw = a[1] - b[1]
+def corr(p, ret):   # temperature-correct to 26 C (0.0027 bar/K)
+    return p + 0.0027 * (26 - ret)
+# v2 (14 Dec): the 1.2 bar basis scales the DIFFERENCE, not each pressure (v1 scaled absolute pressures, which flattens every
+# change to ~0; the cold-day result happened to be ~0 anyway, so its verdict stands: raw 0.001, loop-corrected 0.010).
+a, b = corr(v['sat']['p'], v['sat']['ret']), corr(v['sun']['p'], v['sun']['ret'])
+k = ((2.213) / ((a + b) / 2 + 1.013)) ** 2
+raw = (a - b) * k
 extra = (v['sun']['loop'] - v['sun']['ret']) - (v['sat']['loop'] - v['sat']['ret'])
-corr = raw - 0.0027 * 0.4 * extra * ((2.213) / (b[0] + 1.013)) ** 2
+loopc = raw - 0.0027 * 0.4 * extra * k
 print('\nloss Sat->Sun on the 1.2 bar basis: RAW %.3f' % raw)
-print('loops vs boiler return changed by %+.1f K -> loop-corrected (40 %% of the water, 0.0027 bar/K) %.3f' % (extra, corr))
+print('loops vs boiler return changed by %+.1f K -> loop-corrected (40 %% of the water, 0.0027 bar/K) %.3f' % (extra, loopc))
 bh = sum(1 for t in range(int(T['sat']), int(T['sun']), 60) if (lambda i: i >= 0 and BU[1][i] == 'on')(bisect.bisect_right(BU[0], t) - 1)) / 60
 om = [f(OUT, t) for t in range(int(T['sat']), int(T['sun']), 1800)]; om = [x for x in om if x is not None]
 print('context: burner %.1f h in the 24 h, outside mean %.1f C (min %.1f)' % (bh, sum(om) / len(om), min(om)))

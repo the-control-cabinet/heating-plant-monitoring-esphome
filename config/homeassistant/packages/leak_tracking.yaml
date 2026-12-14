@@ -15,7 +15,11 @@
 #   only while the pressure stays above the boiler vessel's pre-charge.
 # v3 (5 Dec 21:35): hours rounded in the report and attributes.
 # v2 (5 Dec 17:25): the report ignores reloads/restarts (fires only within 10 min of a new nightly reading).
-# Reloads: Template entities, Automations (v4).
+# v5 (14 Dec): + UFH pump hours 24h and the expected loss from them. 7 nights (7-14 Dec, top-up excluded): loss vs UFH pump
+#   hours r = +0.76 (vs burner hours +0.34, radiator relay -0.15) -> expected = 0.003 + 0.0072 x UFH pump h (weak fit, refit as
+#   nights accumulate). Report now gives weather + heating hours FIRST, then loss vs expected and the residual.
+# v5 also removes the duplicate 'Outside Temperature Mean 24h' statistics sensor (kept in plant_trends.yaml).
+# Reloads: History stats, Template entities, Automations (v5).
 # =========================================================
 
 template:
@@ -46,6 +50,19 @@ template:
           burner_h: "{{ states('sensor.boiler_burner_on_24h') | float(0) | round(2) }}"
           outside_mean: "{{ states('sensor.outside_temperature_mean_24h') }}"
           pressure_26c: "{{ states('sensor.boiler_pressure_nightly_26c') }}"
+          ufh_pump_h: "{{ states('sensor.ufh_pump_running_24h') | float(0) | round(2) }}"
+
+      - name: "Heating Leak Expected"
+        unique_id: heating_leak_expected
+        default_entity_id: sensor.heating_leak_expected
+        unit_of_measurement: "bar/d"
+        state_class: measurement
+        icon: mdi:chart-bell-curve-cumulative
+        # 1.2 bar basis, from the 7-night fit 7-14 Dec (UFH pump hours)
+        state: "{{ (0.003 + 0.0072 * states('sensor.ufh_pump_running_24h') | float(0)) | round(3) }}"
+        attributes:
+          ufh_pump_h: "{{ states('sensor.ufh_pump_running_24h') | float(0) | round(2) }}"
+          fit: "0.003 + 0.0072 x UFH pump h (7 nights, r 0.76)"
 
       - name: "Heating Leak Rate 1.2 bar Basis"
         unique_id: heating_leak_rate_norm
@@ -64,6 +81,20 @@ template:
           factor: >
             {% set p = states('sensor.boiler_pressure_nightly_26c') %}
             {{ (((1.2 + 1.013) / (p | float + 1.013)) ** 2) | round(3) if is_number(p) and p | float > 0.3 else none }}
+
+      - name: "Heating Leak Residual"
+        unique_id: heating_leak_residual
+        default_entity_id: sensor.heating_leak_residual
+        unit_of_measurement: "bar/d"
+        state_class: measurement
+        icon: mdi:plus-minus-variant
+        state: >
+          {% set v = state_attr('sensor.boiler_pressure_nightly_26c', 'loss_bar_per_day') %}
+          {% set p = states('sensor.boiler_pressure_nightly_26c') %}
+          {% if is_number(v) and is_number(p) and p | float > 0.3 %}
+            {% set n = v | float * ((1.2 + 1.013) / (p | float + 1.013)) ** 2 %}
+            {{ (n - (0.003 + 0.0072 * states('sensor.ufh_pump_running_24h') | float(0))) | round(3) }}
+          {% else %}{{ none }}{% endif %}
 
 sensor:
   - platform: history_stats
@@ -87,6 +118,16 @@ sensor:
       hours: 24
 
   - platform: history_stats
+    name: "UFH Pump Running 24h"
+    unique_id: ufh_pump_running_24h
+    entity_id: binary_sensor.understairs_ufh_pump_running
+    state: "on"
+    type: time
+    end: "{{ now() }}"
+    duration:
+      hours: 24
+
+  - platform: history_stats
     name: "Boiler Burner On 24h"
     unique_id: boiler_burner_on_24h
     entity_id: binary_sensor.control_room_esp32_control_room_boiler_burner_on
@@ -96,15 +137,8 @@ sensor:
     duration:
       hours: 24
 
-  - platform: statistics
-    name: "Outside Temperature Mean 24h"
-    unique_id: outside_temperature_mean_24h
-    entity_id: sensor.back_garden_outdoor_temp_sensor_temperature
-    state_characteristic: mean
-    max_age:
-      hours: 24
-    sampling_size: 5000
-    precision: 1
+  # Outside Temperature Mean 24h is defined ONCE, in plant_trends.yaml (time-weighted average_step, fixed 3 Dec). The copy that
+  # used to sit here (change-weighted 'mean', same unique_id) was a duplicate and is removed in v5.
 
 automation:
   - id: heating_leak_daily_report
@@ -129,9 +163,10 @@ automation:
         data:
           title: "Heating leak (last 24 h)"
           message: >
-            Loss {{ states('sensor.heating_leak_rate') }} bar/day
-            ({{ states('sensor.heating_leak_rate_norm') }} at 1.2 bar basis, pressure {{ states('sensor.boiler_pressure_nightly_26c') }}).
-            Hall calling {{ states('sensor.ufh_hall_calling_24h') | float(0) | round(1) }} h, UFH relay
+            Outside {{ states('sensor.outside_temperature_mean_24h') }} °C. Heating: UFH pump
+            {{ states('sensor.ufh_pump_running_24h') | float(0) | round(1) }} h, UFH relay
             {{ states('sensor.ufh_relay_on_24h') | float(0) | round(1) }} h, burner
-            {{ states('sensor.boiler_burner_on_24h') | float(0) | round(1) }} h,
-            outside {{ states('sensor.outside_temperature_mean_24h') }} °C.
+            {{ states('sensor.boiler_burner_on_24h') | float(0) | round(1) }} h.
+            Loss {{ states('sensor.heating_leak_rate_norm') }} bar/day (1.2 bar basis) vs expected
+            {{ states('sensor.heating_leak_expected') }} from UFH pump hours: residual {{ states('sensor.heating_leak_residual') }}.
+            Raw {{ states('sensor.heating_leak_rate') }}, pressure {{ states('sensor.boiler_pressure_nightly_26c') }}.

@@ -1,5 +1,11 @@
 # =========================================================
-# Plant use cases (12 Dec 2026, v5 21:30: radiators = RAMSES bdr_13_258561_active minus left reheats (IN8 is the boiler
+# Plant use cases (14 Dec 2026, v8.3 09:25: Gas Today Actual ignores the meter until it has reset after midnight (yesterday's
+#   total held ~30 min spiked every circuit's daily max); v8.2 13 Dec: one-off reseed of 13 Dec zone weights (removed in this repo copy); v8.1 18:10: zone names also from climate.rad_01_064696_<nn>, 'Evohome Zone (...)' trimmed; v8 18:00: radiator zones - the radiators' gas each minute shared across the upstairs hub's zones by
+#   heat demand (zones found by pattern 01_064696_<nn>_heat_demand, named from the hub's zone climate entity); v7 17:45: shared burner minutes split per minute between the circuits calling (checked against a
+#   regression of half-hourly supplier gas on manifold heat, 5-11 Dec: daily split agrees within ~4 kWh); underfloor zones scaled to
+#   the actual underfloor gas incl. their share of shared minutes. 'Shared' is now information only (overlap time); v6 17:30: circuit kWh = the smart meter's ACTUAL gas today x each circuit's share of burner time
+#   (no firing-rate assumption; falls back to hours x rate if the meter sensor is unavailable); rate default 14.0 kW from the
+#   12-day calibration (supplier daily gas / burner hours, supplier data dated one day late); v5 12 Dec 21:30: radiators = RAMSES bdr_13_258561_active minus left reheats (IN8 is the boiler
 #   switched live for ANY circuit until Stage 2 - established 21 Nov, wrongly used as 'radiators' in v1-v4); v4 11:15: week / month / quarter totals; v3 11:00: pasteurisation push held until a full week of data; v2 00:50 + £): gas split by circuit and by underfloor zone, in kWh and £, cylinder pasteurisation, UFH pump without heat,
 # heating top-up detector. Home Assistant package: /config/packages/plant_use_cases.yaml
 #
@@ -8,9 +14,9 @@
 # £: unit rate from the Octopus Energy integration's current gas rate (found by pattern, so no meter number
 #   appears in this file). Standing charge is NOT allocated (fixed per day whatever the use).
 # Per underfloor zone: each minute the burner fires for the underfloor only, that minute's gas is shared
-#   across the six zones in proportion to their demand (sensor.ufh_zone_demand_*). Shared calls stay 'shared'.
-# kWh are estimates (burner time x average firing rate); check the daily total against Octopus and adjust
-#   input_number.boiler_firing_rate_kw so they agree.
+#   v7: each minute the underfloor gets its share of the burner (1/n of a shared minute), split across the six zones by demand;
+#   zone kWh = today's underfloor kWh x the zone's share of those weighted minutes.
+# kWh: the smart meter's actual gas today, split by burner time; the firing rate is only a fallback if the meter drops out.
 # Reloads: Template entities, History stats, Input numbers, Automations.
 # Nothing here notifies except the weekly pasteurisation check (Sun 18:00, only if a cylinder missed it).
 # =========================================================
@@ -22,7 +28,7 @@ input_number:
     max: 30
     step: 0.5
     unit_of_measurement: "kW"
-    initial: 15.5          # from 29 Nov LTS: 14.5-16 kW average while firing (gas / firing hours)
+    initial: 14.0          # 13 Dec calibration: supplier daily gas / burner hours, 3-11 Dec: 11.8-16.2 kW, mean ~14
     mode: box
 
 template:
@@ -95,6 +101,172 @@ template:
              and is_state('binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay', 'off')
              and is_state('binary_sensor.ufh_primary_hot', 'off') }}
 
+  # ---------- v7: burner hours split per minute between the circuits calling (1/n each when n call together) ----------
+  # Seeded on first load from today's history_stats (exclusive hours, shared hours halved between underfloor and radiators).
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: "Burner Split Hours Today"
+        unique_id: burner_split_hours_today
+        default_entity_id: sensor.burner_split_hours_today
+        unit_of_measurement: "h"
+        state: >
+          {% set a = this.attributes %}
+          {{ ((a.ufh | default(0)) + (a.radiators | default(0)) + (a.hot_water | default(0))) | round(2) }}
+        attributes:
+          day: "{{ now().date() | string }}"
+          ufh: >
+            {% set key = 'ufh' %}
+            {% set a = this.attributes %}
+            {% set today = now().date() | string %}
+            {% if a.day is defined and a.day != today %}{% set prev = 0 %}
+            {% elif a.day is not defined %}
+              {% set sh = states('sensor.burner_hours_shared_today') | float(0) %}
+              {% set seed = {'ufh': states('sensor.burner_hours_ufh_today') | float(0) + sh / 2,
+                             'radiators': states('sensor.burner_hours_radiators_today') | float(0) + sh / 2,
+                             'hot_water': states('sensor.burner_hours_left_cylinder_today') | float(0) + states('sensor.burner_hours_right_cylinder_today') | float(0),
+                             'shared': sh} %}
+              {% set prev = seed[key] %}
+            {% else %}{% set prev = a.get(key, 0) | float(0) %}{% endif %}
+            {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+            {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on') %}
+            {% set on = {'ufh': is_state(c ~ 'opto_in7_ufh_relay', 'on'),
+                         'radiators': is_state('binary_sensor.bdr_13_258561_active', 'on') and not l,
+                         'left': l, 'right': is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on')} %}
+            {% set n = on.values() | select | list | count %}
+            {% set burn = is_state(c ~ 'boiler_burner_on', 'on') %}
+            {% if not burn or n == 0 %}{% set add = 0 %}
+            {% elif key == 'shared' %}{% set add = (1 / 60) if n >= 2 else 0 %}
+            {% elif key == 'hot_water' %}{% set add = ((on.left | int) + (on.right | int)) / n / 60 %}
+            {% else %}{% set add = (on[key] | int) / n / 60 %}{% endif %}
+            {{ (prev + add) | round(4) }}
+          radiators: >
+            {% set key = 'radiators' %}
+            {% set a = this.attributes %}
+            {% set today = now().date() | string %}
+            {% if a.day is defined and a.day != today %}{% set prev = 0 %}
+            {% elif a.day is not defined %}
+              {% set sh = states('sensor.burner_hours_shared_today') | float(0) %}
+              {% set seed = {'ufh': states('sensor.burner_hours_ufh_today') | float(0) + sh / 2,
+                             'radiators': states('sensor.burner_hours_radiators_today') | float(0) + sh / 2,
+                             'hot_water': states('sensor.burner_hours_left_cylinder_today') | float(0) + states('sensor.burner_hours_right_cylinder_today') | float(0),
+                             'shared': sh} %}
+              {% set prev = seed[key] %}
+            {% else %}{% set prev = a.get(key, 0) | float(0) %}{% endif %}
+            {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+            {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on') %}
+            {% set on = {'ufh': is_state(c ~ 'opto_in7_ufh_relay', 'on'),
+                         'radiators': is_state('binary_sensor.bdr_13_258561_active', 'on') and not l,
+                         'left': l, 'right': is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on')} %}
+            {% set n = on.values() | select | list | count %}
+            {% set burn = is_state(c ~ 'boiler_burner_on', 'on') %}
+            {% if not burn or n == 0 %}{% set add = 0 %}
+            {% elif key == 'shared' %}{% set add = (1 / 60) if n >= 2 else 0 %}
+            {% elif key == 'hot_water' %}{% set add = ((on.left | int) + (on.right | int)) / n / 60 %}
+            {% else %}{% set add = (on[key] | int) / n / 60 %}{% endif %}
+            {{ (prev + add) | round(4) }}
+          hot_water: >
+            {% set key = 'hot_water' %}
+            {% set a = this.attributes %}
+            {% set today = now().date() | string %}
+            {% if a.day is defined and a.day != today %}{% set prev = 0 %}
+            {% elif a.day is not defined %}
+              {% set sh = states('sensor.burner_hours_shared_today') | float(0) %}
+              {% set seed = {'ufh': states('sensor.burner_hours_ufh_today') | float(0) + sh / 2,
+                             'radiators': states('sensor.burner_hours_radiators_today') | float(0) + sh / 2,
+                             'hot_water': states('sensor.burner_hours_left_cylinder_today') | float(0) + states('sensor.burner_hours_right_cylinder_today') | float(0),
+                             'shared': sh} %}
+              {% set prev = seed[key] %}
+            {% else %}{% set prev = a.get(key, 0) | float(0) %}{% endif %}
+            {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+            {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on') %}
+            {% set on = {'ufh': is_state(c ~ 'opto_in7_ufh_relay', 'on'),
+                         'radiators': is_state('binary_sensor.bdr_13_258561_active', 'on') and not l,
+                         'left': l, 'right': is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on')} %}
+            {% set n = on.values() | select | list | count %}
+            {% set burn = is_state(c ~ 'boiler_burner_on', 'on') %}
+            {% if not burn or n == 0 %}{% set add = 0 %}
+            {% elif key == 'shared' %}{% set add = (1 / 60) if n >= 2 else 0 %}
+            {% elif key == 'hot_water' %}{% set add = ((on.left | int) + (on.right | int)) / n / 60 %}
+            {% else %}{% set add = (on[key] | int) / n / 60 %}{% endif %}
+            {{ (prev + add) | round(4) }}
+          shared: >
+            {% set key = 'shared' %}
+            {% set a = this.attributes %}
+            {% set today = now().date() | string %}
+            {% if a.day is defined and a.day != today %}{% set prev = 0 %}
+            {% elif a.day is not defined %}
+              {% set sh = states('sensor.burner_hours_shared_today') | float(0) %}
+              {% set seed = {'ufh': states('sensor.burner_hours_ufh_today') | float(0) + sh / 2,
+                             'radiators': states('sensor.burner_hours_radiators_today') | float(0) + sh / 2,
+                             'hot_water': states('sensor.burner_hours_left_cylinder_today') | float(0) + states('sensor.burner_hours_right_cylinder_today') | float(0),
+                             'shared': sh} %}
+              {% set prev = seed[key] %}
+            {% else %}{% set prev = a.get(key, 0) | float(0) %}{% endif %}
+            {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+            {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on') %}
+            {% set on = {'ufh': is_state(c ~ 'opto_in7_ufh_relay', 'on'),
+                         'radiators': is_state('binary_sensor.bdr_13_258561_active', 'on') and not l,
+                         'left': l, 'right': is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on')} %}
+            {% set n = on.values() | select | list | count %}
+            {% set burn = is_state(c ~ 'boiler_burner_on', 'on') %}
+            {% if not burn or n == 0 %}{% set add = 0 %}
+            {% elif key == 'shared' %}{% set add = (1 / 60) if n >= 2 else 0 %}
+            {% elif key == 'hot_water' %}{% set add = ((on.left | int) + (on.right | int)) / n / 60 %}
+            {% else %}{% set add = (on[key] | int) / n / 60 %}{% endif %}
+            {{ (prev + add) | round(4) }}
+
+  # ---------- v8: radiator zones. Each minute the radiators get 1/n of the burner (n circuits calling); that share is split across
+  # the upstairs hub's zones by heat demand. Zone sensors found by pattern (both 'rad_01_064696_nn' and '01_064696_nn' spellings,
+  # de-duplicated by zone number nn, taking the higher demand). kWh = today's radiator kWh x the zone's share (1-minute lag).
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: "Gas Today Radiator Zones"
+        unique_id: gas_today_radiator_zones
+        default_entity_id: sensor.gas_today_radiator_zones
+        unit_of_measurement: "kWh"
+        state: "{{ states('sensor.gas_today_radiators_estimate') | float(0) | round(1) }}"
+        attributes:
+          day: "{{ now().date() | string }}"
+          w: >
+            {% set today = now().date() | string %}
+            {% set old = this.attributes.w if (this.attributes.day | default('')) == today and this.attributes.w is defined else {} %}
+            {% set dem = namespace(d={}) %}
+            {% for s in states.sensor | selectattr('entity_id', 'search', '01_064696_[0-9a-f]{2}_heat_demand$') %}
+              {% set k = s.entity_id | regex_findall_index('01_064696_([0-9a-f]{2})_heat_demand$') %}
+              {% set v = s.state | float(0) %}
+              {% if v > dem.d.get(k, -1) %}{% set dem.d = dict(dem.d, **{k: v}) %}{% endif %}
+            {% endfor %}
+            {% set tot = dem.d.values() | sum %}
+            {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+            {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on') %}
+            {% set rad = is_state('binary_sensor.bdr_13_258561_active', 'on') and not l %}
+            {% set n = [is_state(c ~ 'opto_in7_ufh_relay', 'on'), rad, l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on')] | select | list | count %}
+            {% set live = is_state(c ~ 'boiler_burner_on', 'on') and rad and tot > 0 and n > 0 %}
+            {% set ns = namespace(d={}) %}
+            {% for k in (dem.d.keys() | list + old.keys() | list) | unique | sort %}
+              {% set add = (dem.d.get(k, 0) / tot / n / 60) if live else 0 %}
+              {% set ns.d = dict(ns.d, **{k: (old.get(k, 0) + add) | round(5)}) %}
+            {% endfor %}
+            {{ ns.d }}
+          kwh: >
+            {% set w = this.attributes.w | default({}) %}
+            {% set t = w.values() | sum %}
+            {% set r = states('sensor.gas_today_radiators_estimate') | float(0) %}
+            {% set ns = namespace(d={}) %}
+            {% for k, v in w.items() %}{% set ns.d = dict(ns.d, **{k: ((r * v / t) if t > 0 else 0) | round(3)}) %}{% endfor %}
+            {{ ns.d }}
+          names: >
+            {% set ns = namespace(d={}) %}
+            {% for k in (this.attributes.w | default({})).keys() %}
+              {% set nm = state_attr('climate.01_064696_' ~ k, 'friendly_name') or state_attr('climate.rad_01_064696_' ~ k, 'friendly_name') %}
+              {% set ns.d = dict(ns.d, **{k: (nm | regex_replace('^Evohome Zone \\((.*)\\)$', '\\1')) if nm else 'Zone ' ~ k}) %}
+            {% endfor %}
+            {{ ns.d }}
+
   # ---------- 6. Heating top-up detector ----------
   # Every minute keeps the last 11 readings of system pressure and boiler return. A rise of > 0.10 bar
   # within 10 min while the return warmed < 2 K and the burner is off = water added (top-up), not heat.
@@ -138,33 +310,63 @@ template:
             {% else %}{{ this.attributes.size_bar | default(none) }}{% endif %}
 
   - sensor:
-      # ---------- 3. Estimated gas per circuit today (burner hours x average firing rate) ----------
+      # ---------- v6: actual gas today from the smart meter (found by pattern, no meter number here) ----------
+      - name: "Gas Today Actual"
+        unique_id: gas_today_actual
+        default_entity_id: sensor.gas_today_actual
+        unit_of_measurement: "kWh"
+        state_class: measurement
+        state: >
+          {# v8.3: ignore the meter until it has reset after midnight (it can hold yesterday's total for ~30 min; that spiked
+             every circuit's daily max - e.g. 14 Dec bars = 13 Dec's) #}
+          {% set r = states.sensor | selectattr('entity_id', 'search', '^sensor\\.octopus_energy_gas_.*_current_accumulative_consumption_kwh$') | list %}
+          {% if r and r[0].state | is_number and r[0].last_changed >= today_at('00:00') %}{{ r[0].state | float }}{% else %}{{ none }}{% endif %}
+      # ---------- 3. Gas per circuit today: actual x share of burner time (fallback: hours x rate) ----------
       - name: "Gas Today UFH Estimate"
         unique_id: gas_today_ufh_estimate
         default_entity_id: sensor.gas_today_ufh_estimate
         unit_of_measurement: "kWh"
         state_class: measurement   # v4: daily max = the day's total in statistics
-        state: "{{ (states('sensor.burner_hours_ufh_today') | float(0) * states('input_number.boiler_firing_rate_kw') | float(15.5)) | round(1) }}"
+        state: >
+          {% set h = state_attr('sensor.burner_split_hours_today', 'ufh') | float(0) %}
+          {% set tot = state_attr('sensor.burner_split_hours_today', 'ufh') | float(0) + state_attr('sensor.burner_split_hours_today', 'radiators') | float(0)
+                       + state_attr('sensor.burner_split_hours_today', 'hot_water') | float(0) %}
+          {% set act = states('sensor.gas_today_actual') | float(none) %}
+          {{ ((act * h / tot) if act is not none and tot > 0 else h * states('input_number.boiler_firing_rate_kw') | float(14)) | round(1) }}
       - name: "Gas Today Radiators Estimate"
         unique_id: gas_today_radiators_estimate
         default_entity_id: sensor.gas_today_radiators_estimate
         unit_of_measurement: "kWh"
         state_class: measurement   # v4: daily max = the day's total in statistics
-        state: "{{ (states('sensor.burner_hours_radiators_today') | float(0) * states('input_number.boiler_firing_rate_kw') | float(15.5)) | round(1) }}"
+        state: >
+          {% set h = state_attr('sensor.burner_split_hours_today', 'radiators') | float(0) %}
+          {% set tot = state_attr('sensor.burner_split_hours_today', 'ufh') | float(0) + state_attr('sensor.burner_split_hours_today', 'radiators') | float(0)
+                       + state_attr('sensor.burner_split_hours_today', 'hot_water') | float(0) %}
+          {% set act = states('sensor.gas_today_actual') | float(none) %}
+          {{ ((act * h / tot) if act is not none and tot > 0 else h * states('input_number.boiler_firing_rate_kw') | float(14)) | round(1) }}
       - name: "Gas Today Hot Water Estimate"
         unique_id: gas_today_hot_water_estimate
         default_entity_id: sensor.gas_today_hot_water_estimate
         unit_of_measurement: "kWh"
         state_class: measurement   # v4: daily max = the day's total in statistics
         state: >
-          {{ ((states('sensor.burner_hours_left_cylinder_today') | float(0) + states('sensor.burner_hours_right_cylinder_today') | float(0))
-              * states('input_number.boiler_firing_rate_kw') | float(15.5)) | round(1) }}
+          {% set h = state_attr('sensor.burner_split_hours_today', 'hot_water') | float(0) %}
+          {% set tot = state_attr('sensor.burner_split_hours_today', 'ufh') | float(0) + state_attr('sensor.burner_split_hours_today', 'radiators') | float(0)
+                       + state_attr('sensor.burner_split_hours_today', 'hot_water') | float(0) %}
+          {% set act = states('sensor.gas_today_actual') | float(none) %}
+          {{ ((act * h / tot) if act is not none and tot > 0 else h * states('input_number.boiler_firing_rate_kw') | float(14)) | round(1) }}
       - name: "Gas Today Shared Estimate"
         unique_id: gas_today_shared_estimate
         default_entity_id: sensor.gas_today_shared_estimate
         unit_of_measurement: "kWh"
         state_class: measurement   # v4: daily max = the day's total in statistics
-        state: "{{ (states('sensor.burner_hours_shared_today') | float(0) * states('input_number.boiler_firing_rate_kw') | float(15.5)) | round(1) }}"
+        state: >
+          {# v7: information only - gas burned while 2+ circuits called; already inside the three circuits above #}
+          {% set h = state_attr('sensor.burner_split_hours_today', 'shared') | float(0) %}
+          {% set tot = state_attr('sensor.burner_split_hours_today', 'ufh') | float(0) + state_attr('sensor.burner_split_hours_today', 'radiators') | float(0)
+                       + state_attr('sensor.burner_split_hours_today', 'hot_water') | float(0) %}
+          {% set act = states('sensor.gas_today_actual') | float(none) %}
+          {{ ((act * h / tot) if act is not none and tot > 0 else h * states('input_number.boiler_firing_rate_kw') | float(14)) | round(1) }}
       # ---------- 4. Pasteurisation due: < 1 h at >= 60 °C in the last 7 days ----------
       - name: "Cylinders Pasteurised This Week"
         unique_id: cylinders_pasteurised_this_week
@@ -212,7 +414,7 @@ template:
         availability: "{{ has_value('sensor.gas_unit_rate_for_split') }}"
         state: "{{ (states('sensor.gas_today_shared_estimate') | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}"
 
-  # Per underfloor zone, kWh today: integrates each minute of UFH-only firing, shared by zone demand. Resets at midnight.
+  # Per underfloor zone, kWh today (v7): share of today's underfloor gas by demand-weighted underfloor burner minutes. Resets at midnight.
   - triggers:
       - trigger: time_pattern
         minutes: "/1"
@@ -223,16 +425,29 @@ template:
         unit_of_measurement: "kWh"
         state_class: total
         state: >
+          {# v7: today's underfloor kWh x this zone's share of demand-weighted underfloor burner minutes (1-minute lag) #}
           {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
-          {% set tot = namespace(v=0) %}
-          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
-          {% set mine = states('sensor.ufh_zone_demand_dining_room') | float(0) %}
-          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
-          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
-                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
-          {{ (prev + add) | round(3) }}
+          {% set ns = namespace(w=0) %}
+          {% for z in zs %}{% set ns.w = ns.w + state_attr('sensor.gas_today_' ~ z ~ '_estimate', 'w') | float(0) %}{% endfor %}
+          {% set mine_w = this.attributes.w | default(0) | float(0) %}
+          {{ ((states('sensor.gas_today_ufh_estimate') | float(0) * mine_w / ns.w) if ns.w > 0 else 0) | round(3) }}
         attributes:
           day: "{{ now().date() | string }}"
+          w: >
+            {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+            {% set tot = namespace(v=0) %}
+            {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+            {% set mine = states('sensor.ufh_zone_demand_dining_room') | float(0) %}
+            {% set today = now().date() | string %}
+            {% if this.attributes.day | default('') != today %}{% set prev = 0 %}
+            {% elif this.attributes.w is not defined %}{% set prev = this.state | float(0) %}
+            {% else %}{% set prev = this.attributes.w | float(0) %}{% endif %}
+            {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+            {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on') %}
+            {% set n = [is_state(c ~ 'opto_in7_ufh_relay', 'on'), is_state('binary_sensor.bdr_13_258561_active', 'on') and not l,
+                        l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on')] | select | list | count %}
+            {% set add = (mine / tot.v / n / 60) if is_state(c ~ 'boiler_burner_on', 'on') and is_state(c ~ 'opto_in7_ufh_relay', 'on') and tot.v > 0 and n > 0 else 0 %}
+            {{ (prev + add) | round(5) }}
           cost_gbp: >
             {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
       - name: "Gas Today Kitchen Estimate"
@@ -241,16 +456,29 @@ template:
         unit_of_measurement: "kWh"
         state_class: total
         state: >
+          {# v7: today's underfloor kWh x this zone's share of demand-weighted underfloor burner minutes (1-minute lag) #}
           {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
-          {% set tot = namespace(v=0) %}
-          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
-          {% set mine = states('sensor.ufh_zone_demand_kitchen') | float(0) %}
-          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
-          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
-                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
-          {{ (prev + add) | round(3) }}
+          {% set ns = namespace(w=0) %}
+          {% for z in zs %}{% set ns.w = ns.w + state_attr('sensor.gas_today_' ~ z ~ '_estimate', 'w') | float(0) %}{% endfor %}
+          {% set mine_w = this.attributes.w | default(0) | float(0) %}
+          {{ ((states('sensor.gas_today_ufh_estimate') | float(0) * mine_w / ns.w) if ns.w > 0 else 0) | round(3) }}
         attributes:
           day: "{{ now().date() | string }}"
+          w: >
+            {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+            {% set tot = namespace(v=0) %}
+            {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+            {% set mine = states('sensor.ufh_zone_demand_kitchen') | float(0) %}
+            {% set today = now().date() | string %}
+            {% if this.attributes.day | default('') != today %}{% set prev = 0 %}
+            {% elif this.attributes.w is not defined %}{% set prev = this.state | float(0) %}
+            {% else %}{% set prev = this.attributes.w | float(0) %}{% endif %}
+            {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+            {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on') %}
+            {% set n = [is_state(c ~ 'opto_in7_ufh_relay', 'on'), is_state('binary_sensor.bdr_13_258561_active', 'on') and not l,
+                        l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on')] | select | list | count %}
+            {% set add = (mine / tot.v / n / 60) if is_state(c ~ 'boiler_burner_on', 'on') and is_state(c ~ 'opto_in7_ufh_relay', 'on') and tot.v > 0 and n > 0 else 0 %}
+            {{ (prev + add) | round(5) }}
           cost_gbp: >
             {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
       - name: "Gas Today Family Room Estimate"
@@ -259,16 +487,29 @@ template:
         unit_of_measurement: "kWh"
         state_class: total
         state: >
+          {# v7: today's underfloor kWh x this zone's share of demand-weighted underfloor burner minutes (1-minute lag) #}
           {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
-          {% set tot = namespace(v=0) %}
-          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
-          {% set mine = states('sensor.ufh_zone_demand_family_room') | float(0) %}
-          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
-          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
-                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
-          {{ (prev + add) | round(3) }}
+          {% set ns = namespace(w=0) %}
+          {% for z in zs %}{% set ns.w = ns.w + state_attr('sensor.gas_today_' ~ z ~ '_estimate', 'w') | float(0) %}{% endfor %}
+          {% set mine_w = this.attributes.w | default(0) | float(0) %}
+          {{ ((states('sensor.gas_today_ufh_estimate') | float(0) * mine_w / ns.w) if ns.w > 0 else 0) | round(3) }}
         attributes:
           day: "{{ now().date() | string }}"
+          w: >
+            {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+            {% set tot = namespace(v=0) %}
+            {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+            {% set mine = states('sensor.ufh_zone_demand_family_room') | float(0) %}
+            {% set today = now().date() | string %}
+            {% if this.attributes.day | default('') != today %}{% set prev = 0 %}
+            {% elif this.attributes.w is not defined %}{% set prev = this.state | float(0) %}
+            {% else %}{% set prev = this.attributes.w | float(0) %}{% endif %}
+            {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+            {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on') %}
+            {% set n = [is_state(c ~ 'opto_in7_ufh_relay', 'on'), is_state('binary_sensor.bdr_13_258561_active', 'on') and not l,
+                        l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on')] | select | list | count %}
+            {% set add = (mine / tot.v / n / 60) if is_state(c ~ 'boiler_burner_on', 'on') and is_state(c ~ 'opto_in7_ufh_relay', 'on') and tot.v > 0 and n > 0 else 0 %}
+            {{ (prev + add) | round(5) }}
           cost_gbp: >
             {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
       - name: "Gas Today Lounge Estimate"
@@ -277,16 +518,29 @@ template:
         unit_of_measurement: "kWh"
         state_class: total
         state: >
+          {# v7: today's underfloor kWh x this zone's share of demand-weighted underfloor burner minutes (1-minute lag) #}
           {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
-          {% set tot = namespace(v=0) %}
-          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
-          {% set mine = states('sensor.ufh_zone_demand_lounge') | float(0) %}
-          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
-          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
-                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
-          {{ (prev + add) | round(3) }}
+          {% set ns = namespace(w=0) %}
+          {% for z in zs %}{% set ns.w = ns.w + state_attr('sensor.gas_today_' ~ z ~ '_estimate', 'w') | float(0) %}{% endfor %}
+          {% set mine_w = this.attributes.w | default(0) | float(0) %}
+          {{ ((states('sensor.gas_today_ufh_estimate') | float(0) * mine_w / ns.w) if ns.w > 0 else 0) | round(3) }}
         attributes:
           day: "{{ now().date() | string }}"
+          w: >
+            {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+            {% set tot = namespace(v=0) %}
+            {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+            {% set mine = states('sensor.ufh_zone_demand_lounge') | float(0) %}
+            {% set today = now().date() | string %}
+            {% if this.attributes.day | default('') != today %}{% set prev = 0 %}
+            {% elif this.attributes.w is not defined %}{% set prev = this.state | float(0) %}
+            {% else %}{% set prev = this.attributes.w | float(0) %}{% endif %}
+            {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+            {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on') %}
+            {% set n = [is_state(c ~ 'opto_in7_ufh_relay', 'on'), is_state('binary_sensor.bdr_13_258561_active', 'on') and not l,
+                        l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on')] | select | list | count %}
+            {% set add = (mine / tot.v / n / 60) if is_state(c ~ 'boiler_burner_on', 'on') and is_state(c ~ 'opto_in7_ufh_relay', 'on') and tot.v > 0 and n > 0 else 0 %}
+            {{ (prev + add) | round(5) }}
           cost_gbp: >
             {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
       - name: "Gas Today Hall Estimate"
@@ -295,16 +549,29 @@ template:
         unit_of_measurement: "kWh"
         state_class: total
         state: >
+          {# v7: today's underfloor kWh x this zone's share of demand-weighted underfloor burner minutes (1-minute lag) #}
           {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
-          {% set tot = namespace(v=0) %}
-          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
-          {% set mine = states('sensor.ufh_zone_demand_hall') | float(0) %}
-          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
-          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
-                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
-          {{ (prev + add) | round(3) }}
+          {% set ns = namespace(w=0) %}
+          {% for z in zs %}{% set ns.w = ns.w + state_attr('sensor.gas_today_' ~ z ~ '_estimate', 'w') | float(0) %}{% endfor %}
+          {% set mine_w = this.attributes.w | default(0) | float(0) %}
+          {{ ((states('sensor.gas_today_ufh_estimate') | float(0) * mine_w / ns.w) if ns.w > 0 else 0) | round(3) }}
         attributes:
           day: "{{ now().date() | string }}"
+          w: >
+            {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+            {% set tot = namespace(v=0) %}
+            {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+            {% set mine = states('sensor.ufh_zone_demand_hall') | float(0) %}
+            {% set today = now().date() | string %}
+            {% if this.attributes.day | default('') != today %}{% set prev = 0 %}
+            {% elif this.attributes.w is not defined %}{% set prev = this.state | float(0) %}
+            {% else %}{% set prev = this.attributes.w | float(0) %}{% endif %}
+            {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+            {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on') %}
+            {% set n = [is_state(c ~ 'opto_in7_ufh_relay', 'on'), is_state('binary_sensor.bdr_13_258561_active', 'on') and not l,
+                        l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on')] | select | list | count %}
+            {% set add = (mine / tot.v / n / 60) if is_state(c ~ 'boiler_burner_on', 'on') and is_state(c ~ 'opto_in7_ufh_relay', 'on') and tot.v > 0 and n > 0 else 0 %}
+            {{ (prev + add) | round(5) }}
           cost_gbp: >
             {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
       - name: "Gas Today Utility Room Estimate"
@@ -313,16 +580,29 @@ template:
         unit_of_measurement: "kWh"
         state_class: total
         state: >
+          {# v7: today's underfloor kWh x this zone's share of demand-weighted underfloor burner minutes (1-minute lag) #}
           {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
-          {% set tot = namespace(v=0) %}
-          {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
-          {% set mine = states('sensor.ufh_zone_demand_utility_room') | float(0) %}
-          {% set prev = this.state | float(0) if this.attributes.day | default('') == now().date() | string else 0 %}
-          {% set add = (states('input_number.boiler_firing_rate_kw') | float(15.5) / 60 * mine / tot.v)
-                       if is_state('binary_sensor.burner_for_ufh_only', 'on') and tot.v > 0 else 0 %}
-          {{ (prev + add) | round(3) }}
+          {% set ns = namespace(w=0) %}
+          {% for z in zs %}{% set ns.w = ns.w + state_attr('sensor.gas_today_' ~ z ~ '_estimate', 'w') | float(0) %}{% endfor %}
+          {% set mine_w = this.attributes.w | default(0) | float(0) %}
+          {{ ((states('sensor.gas_today_ufh_estimate') | float(0) * mine_w / ns.w) if ns.w > 0 else 0) | round(3) }}
         attributes:
           day: "{{ now().date() | string }}"
+          w: >
+            {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+            {% set tot = namespace(v=0) %}
+            {% for z in zs %}{% set tot.v = tot.v + states('sensor.ufh_zone_demand_' ~ z) | float(0) %}{% endfor %}
+            {% set mine = states('sensor.ufh_zone_demand_utility_room') | float(0) %}
+            {% set today = now().date() | string %}
+            {% if this.attributes.day | default('') != today %}{% set prev = 0 %}
+            {% elif this.attributes.w is not defined %}{% set prev = this.state | float(0) %}
+            {% else %}{% set prev = this.attributes.w | float(0) %}{% endif %}
+            {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+            {% set l = is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on') %}
+            {% set n = [is_state(c ~ 'opto_in7_ufh_relay', 'on'), is_state('binary_sensor.bdr_13_258561_active', 'on') and not l,
+                        l, is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on')] | select | list | count %}
+            {% set add = (mine / tot.v / n / 60) if is_state(c ~ 'boiler_burner_on', 'on') and is_state(c ~ 'opto_in7_ufh_relay', 'on') and tot.v > 0 and n > 0 else 0 %}
+            {{ (prev + add) | round(5) }}
           cost_gbp: >
             {{ (this.state | float(0) * states('sensor.gas_unit_rate_for_split') | float(0)) | round(2) }}
 
@@ -344,12 +624,17 @@ template:
             {% set old = (this.attributes.totals | default({})) if this.state == pid else {} %}
             {% set rate = states('sensor.gas_unit_rate_for_split') | float(0) %}
             {% set ns = namespace(d={}) %}
-            {% for k, c, e in [['ufh','sensor.gas_cost_today_ufh','sensor.gas_today_ufh_estimate'],['radiators','sensor.gas_cost_today_radiators','sensor.gas_today_radiators_estimate'],['hot_water','sensor.gas_cost_today_hot_water','sensor.gas_today_hot_water_estimate'],['shared','sensor.gas_cost_today_shared','sensor.gas_today_shared_estimate'],['dining_room','','sensor.gas_today_dining_room_estimate'],['kitchen','','sensor.gas_today_kitchen_estimate'],['family_room','','sensor.gas_today_family_room_estimate'],['lounge','','sensor.gas_today_lounge_estimate'],['hall','','sensor.gas_today_hall_estimate'],['utility_room','','sensor.gas_today_utility_room_estimate']] %}
+            {% for k, c, e in [['ufh','sensor.gas_cost_today_ufh','sensor.gas_today_ufh_estimate'],['radiators','sensor.gas_cost_today_radiators','sensor.gas_today_radiators_estimate'],['hot_water','sensor.gas_cost_today_hot_water','sensor.gas_today_hot_water_estimate'],['dining_room','','sensor.gas_today_dining_room_estimate'],['kitchen','','sensor.gas_today_kitchen_estimate'],['family_room','','sensor.gas_today_family_room_estimate'],['lounge','','sensor.gas_today_lounge_estimate'],['hall','','sensor.gas_today_hall_estimate'],['utility_room','','sensor.gas_today_utility_room_estimate']] %}
               {% set kwh = states(e) | float(0) %}
               {% set gbp = states(c) | float(0) if c else kwh * rate %}
               {% set prev = old.get(k, [0, 0]) %}
               {% set ns.d = dict(ns.d, **{k: [(prev[0] + gbp) | round(2), (prev[1] + kwh) | round(1)]}) %}
             {% endfor %}
+            {% for k2, v2 in (state_attr('sensor.gas_today_radiator_zones', 'kwh') or {}).items() %}
+              {% set kk = 'rad_' ~ k2 %}{% set prev = old.get(kk, [0, 0]) %}
+              {% set ns.d = dict(ns.d, **{kk: [(prev[0] + v2 * rate) | round(2), (prev[1] + v2) | round(1)]}) %}
+            {% endfor %}
+            {% for k2, v2 in old.items() if k2 not in ns.d %}{% set ns.d = dict(ns.d, **{k2: v2}) %}{% endfor %}
             {{ ns.d }}
       - name: "Gas Totals Month Closed"
         unique_id: gas_totals_month_closed
@@ -361,12 +646,17 @@ template:
             {% set old = (this.attributes.totals | default({})) if this.state == pid else {} %}
             {% set rate = states('sensor.gas_unit_rate_for_split') | float(0) %}
             {% set ns = namespace(d={}) %}
-            {% for k, c, e in [['ufh','sensor.gas_cost_today_ufh','sensor.gas_today_ufh_estimate'],['radiators','sensor.gas_cost_today_radiators','sensor.gas_today_radiators_estimate'],['hot_water','sensor.gas_cost_today_hot_water','sensor.gas_today_hot_water_estimate'],['shared','sensor.gas_cost_today_shared','sensor.gas_today_shared_estimate'],['dining_room','','sensor.gas_today_dining_room_estimate'],['kitchen','','sensor.gas_today_kitchen_estimate'],['family_room','','sensor.gas_today_family_room_estimate'],['lounge','','sensor.gas_today_lounge_estimate'],['hall','','sensor.gas_today_hall_estimate'],['utility_room','','sensor.gas_today_utility_room_estimate']] %}
+            {% for k, c, e in [['ufh','sensor.gas_cost_today_ufh','sensor.gas_today_ufh_estimate'],['radiators','sensor.gas_cost_today_radiators','sensor.gas_today_radiators_estimate'],['hot_water','sensor.gas_cost_today_hot_water','sensor.gas_today_hot_water_estimate'],['dining_room','','sensor.gas_today_dining_room_estimate'],['kitchen','','sensor.gas_today_kitchen_estimate'],['family_room','','sensor.gas_today_family_room_estimate'],['lounge','','sensor.gas_today_lounge_estimate'],['hall','','sensor.gas_today_hall_estimate'],['utility_room','','sensor.gas_today_utility_room_estimate']] %}
               {% set kwh = states(e) | float(0) %}
               {% set gbp = states(c) | float(0) if c else kwh * rate %}
               {% set prev = old.get(k, [0, 0]) %}
               {% set ns.d = dict(ns.d, **{k: [(prev[0] + gbp) | round(2), (prev[1] + kwh) | round(1)]}) %}
             {% endfor %}
+            {% for k2, v2 in (state_attr('sensor.gas_today_radiator_zones', 'kwh') or {}).items() %}
+              {% set kk = 'rad_' ~ k2 %}{% set prev = old.get(kk, [0, 0]) %}
+              {% set ns.d = dict(ns.d, **{kk: [(prev[0] + v2 * rate) | round(2), (prev[1] + v2) | round(1)]}) %}
+            {% endfor %}
+            {% for k2, v2 in old.items() if k2 not in ns.d %}{% set ns.d = dict(ns.d, **{k2: v2}) %}{% endfor %}
             {{ ns.d }}
       - name: "Gas Totals Quarter Closed"
         unique_id: gas_totals_quarter_closed
@@ -378,12 +668,17 @@ template:
             {% set old = (this.attributes.totals | default({})) if this.state == pid else {} %}
             {% set rate = states('sensor.gas_unit_rate_for_split') | float(0) %}
             {% set ns = namespace(d={}) %}
-            {% for k, c, e in [['ufh','sensor.gas_cost_today_ufh','sensor.gas_today_ufh_estimate'],['radiators','sensor.gas_cost_today_radiators','sensor.gas_today_radiators_estimate'],['hot_water','sensor.gas_cost_today_hot_water','sensor.gas_today_hot_water_estimate'],['shared','sensor.gas_cost_today_shared','sensor.gas_today_shared_estimate'],['dining_room','','sensor.gas_today_dining_room_estimate'],['kitchen','','sensor.gas_today_kitchen_estimate'],['family_room','','sensor.gas_today_family_room_estimate'],['lounge','','sensor.gas_today_lounge_estimate'],['hall','','sensor.gas_today_hall_estimate'],['utility_room','','sensor.gas_today_utility_room_estimate']] %}
+            {% for k, c, e in [['ufh','sensor.gas_cost_today_ufh','sensor.gas_today_ufh_estimate'],['radiators','sensor.gas_cost_today_radiators','sensor.gas_today_radiators_estimate'],['hot_water','sensor.gas_cost_today_hot_water','sensor.gas_today_hot_water_estimate'],['dining_room','','sensor.gas_today_dining_room_estimate'],['kitchen','','sensor.gas_today_kitchen_estimate'],['family_room','','sensor.gas_today_family_room_estimate'],['lounge','','sensor.gas_today_lounge_estimate'],['hall','','sensor.gas_today_hall_estimate'],['utility_room','','sensor.gas_today_utility_room_estimate']] %}
               {% set kwh = states(e) | float(0) %}
               {% set gbp = states(c) | float(0) if c else kwh * rate %}
               {% set prev = old.get(k, [0, 0]) %}
               {% set ns.d = dict(ns.d, **{k: [(prev[0] + gbp) | round(2), (prev[1] + kwh) | round(1)]}) %}
             {% endfor %}
+            {% for k2, v2 in (state_attr('sensor.gas_today_radiator_zones', 'kwh') or {}).items() %}
+              {% set kk = 'rad_' ~ k2 %}{% set prev = old.get(kk, [0, 0]) %}
+              {% set ns.d = dict(ns.d, **{kk: [(prev[0] + v2 * rate) | round(2), (prev[1] + v2) | round(1)]}) %}
+            {% endfor %}
+            {% for k2, v2 in old.items() if k2 not in ns.d %}{% set ns.d = dict(ns.d, **{k2: v2}) %}{% endfor %}
             {{ ns.d }}
 
 sensor:
