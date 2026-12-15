@@ -1,0 +1,86 @@
+# boiler_cycling.yaml v1.1 (14 Dec 2026 19:00: a circuit that switched off in the last 30 s counts as calling - v1 put 6 of
+#   the first 9 burns in 'none' because the relay drops just before the burner) - was v1 (14 Dec 2026) - /config/packages/. Live version of tools/burnend.py: every burn (burner on -> off) is
+# classified by what was calling at switch-off and counted per day, so the relay trial (from 2 Jan), the bypass and HA control
+# (Stage 3) can be judged on a card instead of a script. Baseline 3-13 Dec (483 burns): UFH alone ~25/day, median 3.6-5.1 min;
+# radiators alone median 5.1; HW alone 49.9; return at switch-off 1-zone UFH 56.5 C, 4+ zones 45.5 C.
+# Entities used (all verified in earlier scripts): burner, IN5/IN6/IN7 optos, radiator relay, boiler return, UFH zone demands.
+# Reload: Template entities.
+template:
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.control_room_esp32_control_room_boiler_burner_on
+        from: "on"
+        to: "off"
+        id: burn_end
+      - trigger: time
+        at: "00:00:00"
+        id: midnight
+    sensor:
+      - name: "Boiler Burns Today Detail"
+        unique_id: boiler_burns_today_detail
+        default_entity_id: sensor.boiler_burns_today_detail
+        icon: mdi:fire-circle
+        unit_of_measurement: "burns"
+        state_class: measurement
+        state: >
+          {% set today = now().date() | string %}
+          {% set d = this.attributes.get('classes', {}) if this.attributes.get('day') == today else {} %}
+          {% set n = namespace(v=0) %}{% for k, v in d.items() %}{% set n.v = n.v + v[0] %}{% endfor %}
+          {{ n.v + (1 if trigger.id == 'burn_end' else 0) }}
+        attributes:
+          day: "{{ now().date() | string }}"
+          classes: >
+            {% set today = now().date() | string %}
+            {% set old = this.attributes.get('classes', {}) if this.attributes.get('day') == today else {} %}
+            {% if trigger.id != 'burn_end' %}{{ old }}{% else %}
+              {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+              {# v1.1: the call usually drops a moment BEFORE the burner stops, so 'was on in the last 30 s' counts as calling #}
+              {% macro was_on(e) -%}{%- set s = states[e] -%}{{ s is not none and (s.state == 'on' or (s.state == 'off' and (now() - s.last_changed).total_seconds() < 30)) }}{%- endmacro %}
+              {% set l = was_on(c ~ 'opto_in5_cylinder_left_valve_drive') == 'True' %}
+              {% set u = was_on(c ~ 'opto_in7_ufh_relay') == 'True' %}
+              {% set r = was_on('binary_sensor.bdr_13_258561_active') == 'True' and not l %}
+              {% set h = l or was_on(c ~ 'opto_in6_cylinder_right_valve_drive') == 'True' %}
+              {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+              {% set zn = namespace(n=0) %}{% for z in zs %}{% if states('sensor.ufh_zone_demand_' ~ z) | float(0) > 0 %}{% set zn.n = zn.n + 1 %}{% endif %}{% endfor %}
+              {% if u and not (r or h) %}{% set k = 'ufh_1' if zn.n <= 1 else ('ufh_2_3' if zn.n <= 3 else 'ufh_4p') %}
+              {% elif u %}{% set k = 'ufh_plus' %}{% elif r and not h %}{% set k = 'rads' %}{% elif h and not r %}{% set k = 'hw' %}
+              {% elif r and h %}{% set k = 'rads_hw' %}{% else %}{% set k = 'none' %}{% endif %}
+              {% set mins = ((as_timestamp(now()) - as_timestamp(trigger.from_state.last_changed)) / 60) | round(2) %}
+              {% set ret = states('sensor.control_room_esp32_control_room_boiler_return_temperature') | float(0) %}
+              {% set p = old.get(k, [0, 0, 0, 0]) %}
+              {# [burns, short (< 3 min), total minutes, sum of return at switch-off] #}
+              {{ dict(old, **{k: [p[0] + 1, p[1] + (1 if mins < 3 else 0), (p[2] + mins) | round(1), (p[3] + ret) | round(1)]}) }}
+            {% endif %}
+
+  - sensor:
+      - name: "Boiler Short Burns Today"
+        unique_id: boiler_short_burns_today
+        default_entity_id: sensor.boiler_short_burns_today
+        icon: mdi:timer-alert-outline
+        unit_of_measurement: "burns"
+        state_class: measurement
+        state: >
+          {% set today = now().date() | string %}
+          {% set d = state_attr('sensor.boiler_burns_today_detail', 'classes') or {} %}
+          {% set n = namespace(v=0) %}{% for k, v in d.items() %}{% set n.v = n.v + v[1] %}{% endfor %}
+          {{ n.v if state_attr('sensor.boiler_burns_today_detail', 'day') == today else 0 }}
+      - name: "UFH Alone Burns Today"
+        unique_id: ufh_alone_burns_today
+        default_entity_id: sensor.ufh_alone_burns_today
+        icon: mdi:heating-coil
+        unit_of_measurement: "burns"
+        state_class: measurement
+        state: >
+          {% set d = state_attr('sensor.boiler_burns_today_detail', 'classes') or {} %}
+          {% if state_attr('sensor.boiler_burns_today_detail', 'day') != now().date() | string %}0{% else %}
+          {{ d.get('ufh_1', [0])[0] + d.get('ufh_2_3', [0])[0] + d.get('ufh_4p', [0])[0] }}{% endif %}
+      - name: "Boiler Average Burn Today"
+        unique_id: boiler_average_burn_today
+        default_entity_id: sensor.boiler_average_burn_today
+        icon: mdi:timer-outline
+        unit_of_measurement: "min"
+        state_class: measurement
+        state: >
+          {% set d = state_attr('sensor.boiler_burns_today_detail', 'classes') or {} %}
+          {% set n = namespace(b=0, m=0) %}{% for k, v in d.items() %}{% set n.b = n.b + v[0] %}{% set n.m = n.m + v[2] %}{% endfor %}
+          {{ (n.m / n.b) | round(1) if n.b > 0 and state_attr('sensor.boiler_burns_today_detail', 'day') == now().date() | string else none }}

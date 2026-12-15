@@ -502,3 +502,16 @@ The cold-day night (pump 0 h, radiators 9.9 h) lost 0.001. The expected loss is 
 **Elimination order (decided 14 Dec), accessible parts first:** vent-cap nights 2-3 → hot tissue and crust look on the accessible joints (zone valve body and unions, understairs primaries, manifold) → **loops in halves** by weighted share (A: Dining + Family 52 %; B: Kitchen + Lounge + Hall 48 %), the only step that separates the loops from everything upstream (which stays live either way) → the loft run only if the halves show "upstream" (thermal imaging, or a pressure test of the primary leg alone). A loft humidity check was considered and dropped: the only sensor is in the loft above the eaves where the run is.
 
 **Expansion vessel:** checked with `tools/vessel.py` (pressure rise per K between a 30 °C and a 50 °C return in each cold morning warm-up, normalised for system pressure; a rising trend = charge falling).
+
+## Addendum 15 Dec 2026: vent-cap nights 1-2, and an air check that the data can't support
+
+Each night is stated with its weather and heating hours first, then judged against the expected loss from underfloor pump hours (0.003 + 0.0072 bar per pump hour).
+
+| Night to 03:45 | Outside mean / min | Burner h | Pump h | Loss (1.2 bar basis) | Expected | Residual |
+|---|---|---|---|---|---|---|
+| Mon 14 (caps shut from 10:19 Sun, open for the first 6.5 h) | 8.9 / 8.1 °C | 11.1 | 10.0 | 0.113 | 0.075 | +0.038 |
+| Tue 15 (caps shut all night) | 12.0 / 9.7 °C | 6.1 | 4.8 | −0.003 | 0.037 | −0.040 |
+
+**Not decisive.** The two nights point opposite ways, and on a mild night the expected loss (~0.04) is about the size of the night-to-night scatter (~±0.03). The decision rule set on 15 Dec: the caps stay shut until one night with at least 8 h of underfloor pumping has been seen with them shut; then they reopen and the loops are tested in halves.
+
+**Air check retired.** Comparing the manifold flow-return gap by zones calling, day against day, was meant to show air building up behind the shut vents. Restricted to real heating (pump on, underfloor zone valve open for 20 min, primary above 50 °C), only two days in nine had any qualifying minutes: heat reaches this manifold in short TPI pulses, so the gap is mostly warm-up. The air test is now physical: on reopening, note whether each vent hisses or spits.

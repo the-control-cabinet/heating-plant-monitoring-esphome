@@ -1,5 +1,10 @@
+# 15 Dec 2026: 'reheat cut short' now triggers on the valve drive optos (IN5/IN6) going off, not the RAMSES relay state:
+#   since the 14 Dec remount HA misses or delays some hot water relay switches (right off seen 7 h late, left 06:00 call missed),
+#   which would fire this alert falsely. No alert now depends on HA hearing the hot water BDR91s. Reload: Automations.
+# 14 Dec 2026: 'hot water not firing' and 'reheat over 90 min' now use the valve drive optos (IN5/IN6), not the RAMSES relay
+#   state: a satisfied cylinder stat (or a stale relay state in HA) no longer pushes every 20 min all evening. Reload: Automations.
 # 13 Dec 2026: 'zone calling but not warming' stays quiet for 6 h after either Evohome controller comes back to Auto
-#   from another system mode (e.g. Heating Off for a test): recovering a cold floor at ~0.33 K/h is not a fault.
+#   from another system mode (e.g. Heating Off for a test): recovering a cold floor (~0.8-0.9 K/h while calling) is not a fault.
 #   New: input_datetime.heating_mode_restored + automation plant_record_heating_mode_restored.
 #   Reloads: Input datetimes, Automations.
 # 4 Dec 2026: UFH manifold (understairs board, ufh_manifold.yaml) added to three messages: the short-cycling
@@ -83,7 +88,7 @@
 #              statistics sample sizes raised so they really cover 24 h; a failed ignition now means
 #              no firing within 3 minutes, or a second ignition attempt (retry) before firing
 #              (14 Nov 15:56: firing came ~110 s after the attempt with no retry, counted falsely at 90 s).
- 
+
 input_datetime:
   heating_mode_restored:
     name: "Heating mode restored to Auto"
@@ -100,7 +105,7 @@ input_boolean:
   alerts_opto_inputs:
     name: "Alerts: opto demand inputs"
     icon: mdi:flash
- 
+
 counter:
   boiler_failed_ignitions_today:
     name: "Boiler failed ignitions today"
@@ -114,7 +119,7 @@ counter:
     name: "Boiler calls without heat today"
     icon: mdi:fire-off
     step: 1
- 
+
 input_number:
   alerts_weekly_dhw_target:
     name: "Weekly hot water target"
@@ -124,7 +129,7 @@ input_number:
     initial: 60
     unit_of_measurement: "°C"
     icon: mdi:thermometer-check
- 
+
 sensor:
   - platform: history_stats
     name: "Boiler starts last hour"
@@ -181,7 +186,7 @@ sensor:
     sampling_size: 30000
     keep_last_sample: true
     precision: 3
- 
+
 template:
   # 17 Nov 2026: the 15-minute pressure median, updated only while the boiler has been Off (no pump) for
   # 20 minutes. 18 Nov: it now HOLDS its last pump-off value while the boiler runs (was "unavailable", which
@@ -383,7 +388,7 @@ template:
           {% set prev = this.state | float(0) if this.state not in ['unknown', 'unavailable'] else 0 %}
           {% if trigger.id == 'reset' and now().weekday() == 6 %}{{ now_v | round(1) }}
           {% else %}{{ [prev, now_v] | max | round(1) }}{% endif %}
- 
+
   - trigger:
       - platform: state
         entity_id: sensor.dhw_07_040975_temperature
@@ -399,7 +404,7 @@ template:
           {% set prev = this.state | float(0) if this.state not in ['unknown', 'unavailable'] else 0 %}
           {% if trigger.id == 'reset' and now().weekday() == 6 %}{{ now_v | round(1) }}
           {% else %}{{ [prev, now_v] | max | round(1) }}{% endif %}
- 
+
   # 19 Nov 2026: Evohome hub faults from the cloud integration (each hub's own activeFaults, e.g.
   # "dhw actuator communication lost", low batteries, lost sensors), across every water_heater and climate
   # entity. On 19 Nov the left hot water BDR91 was left off its backplate from the afternoon; the upstairs
@@ -434,7 +439,7 @@ template:
               {% endif %}
             {% endfor %}
             {{ ns.f }}
- 
+
 automation:
   # ---------- Evohome hub faults (19 Nov 2026) ----------
   # One message each time the list of hub faults changes (a new fault, or one clearing), not repeated.
@@ -472,7 +477,7 @@ automation:
           name: "Evohome hub fault"
           message: "{{ msg }}"
           entity_id: binary_sensor.evohome_hub_faults
- 
+
   # ---------- Boiler ----------
   - id: plant_alert_short_cycling
     alias: "Plant alert: boiler short cycling"
@@ -508,7 +513,7 @@ automation:
             {% if ns.calling == ['UFH'] %}UFH only: near setpoint the UFH relay (bound as a zone valve) pulses for about 1-3 min every 20 min with no minimum on time, and each pulse fires the boiler. Known behaviour until HA/OpenTherm control (Phase 3), not a fault.{% endif %}
             {% if is_state('binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay', 'on') %}{% set mfl = states('sensor.understairs_ufh_manifold_flow_temperature') %}{% set mrt = states('sensor.understairs_ufh_manifold_return_temperature') %}UFH manifold: flow {{ mfl if is_number(mfl) else 'n/a' }} °C, return {{ mrt if is_number(mrt) else 'n/a' }} °C, {{ states('sensor.understairs_ufh_controller_state') }}.{% endif %}
       - delay: "01:00:00"
- 
+
   - id: plant_alert_flow_overheat
     alias: "Plant alert: boiler flow above 80 °C"
     mode: single
@@ -524,7 +529,7 @@ automation:
           message: >
             Flow {{ states('sensor.control_room_esp32_control_room_boiler_flow_temperature') | float(0) | round(1) }} °C
             for 2 minutes. Check the boiler and pump.
- 
+
   - id: plant_alert_boiler_pressure
     alias: "Plant alert: boiler pressure"
     mode: single
@@ -561,7 +566,7 @@ automation:
             {% if trigger.id == 'low' %}Low: {{ states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(0) | round(2) }} bar. Top up to about 1.3 bar cold.
             {% elif trigger.id == 'high' %}High: {{ states('sensor.control_room_esp32_control_room_boiler_system_pressure') | float(0) | round(2) }} bar, heading towards the 3 bar relief valve.
             {% else %}Sensor fault: pin voltage below 0.2 V (disconnected?).{% endif %}
- 
+
   - id: plant_alert_pressure_decay
     alias: "Plant alert: boiler pressure falling (day-on-day cold minimum)"
     mode: single
@@ -603,7 +608,7 @@ automation:
         data:
           title: "Boiler firing without a call"
           message: "Firing for 2 minutes with no boiler call on IN1. Check the switched live, BDR91s and boiler."
- 
+
   - id: plant_alert_boiler_lockout
     alias: "Plant alert: boiler called but not firing (lockout?)"
     mode: single
@@ -622,38 +627,44 @@ automation:
         data:
           title: "Boiler lockout suspected"
           message: "The boiler has had a call (IN1) for 15 minutes without firing. Check the boiler display for a fault code (e.g. L-codes) and reset if needed."
- 
+
   # ---------- Hot water ----------
   - id: plant_alert_hot_water_not_firing
     alias: "Plant alert: hot water called but boiler not firing"
     mode: single
     trigger:
+      # 14 Dec: fires only when a cylinder VALVE IS ACTUALLY DRIVEN (IN5 left / IN6 right) and the boiler doesn't fire.
+      # A relay 'on' with its valve drive off means the cylinder's own stat has cut out (cylinder hot) or HA holds a stale
+      # RAMSES relay state (14 Dec 18:54-22:06: right relay stuck 'on / 100 %' in HA, valve off from 19:22, cylinder 61.8 C,
+      # controller 'Off') - not a boiler fault, so no push for that case.
       - platform: template
         value_template: >
-          {{ (is_state('binary_sensor.bdr_13_036609_active', 'on')
-              or is_state('binary_sensor.bdr_13_073145_active', 'on'))
-             and is_state('binary_sensor.control_room_esp32_control_room_boiler_burner_on', 'off') }}
+          {% set c = 'binary_sensor.control_room_esp32_control_room_' %}
+          {{ (is_state(c ~ 'opto_in6_cylinder_right_valve_drive', 'on') or is_state(c ~ 'opto_in5_cylinder_left_valve_drive', 'on'))
+             and is_state(c ~ 'boiler_burner_on', 'off') }}
         for: "00:15:00"
     action:
       - service: notify.mobile_app_jamess_iphone
         data:
-          title: "Hot water called, boiler not firing"
+          title: "Hot water valve open, boiler not firing"
           message: >
-            A cylinder relay has been on for 15 minutes with no firing.
-            Left relay {{ states('binary_sensor.bdr_13_073145_active') }}, right relay {{ states('binary_sensor.bdr_13_036609_active') }}.
-            Cylinder stat cut off, overheat cut-out tripped, timer off, or boiler lockout.
- 
+            A cylinder valve has been driven open for 15 minutes with no firing.
+            Left valve {{ states('binary_sensor.control_room_esp32_control_room_opto_in5_cylinder_left_valve_drive') }},
+            right valve {{ states('binary_sensor.control_room_esp32_control_room_opto_in6_cylinder_right_valve_drive') }}.
+            Valve not opening / end switch, overheat cut-out, or boiler lockout (check the boiler display).
+
   - id: plant_alert_reheat_too_long
     alias: "Plant alert: cylinder reheat over 90 minutes"
     mode: single
     trigger:
+      # 14 Dec: counts the valve actually driven (IN5/IN6), not the RAMSES relay state (which can go stale).
       - platform: state
-        entity_id: binary_sensor.bdr_13_073145_active
+        entity_id: binary_sensor.control_room_esp32_control_room_opto_in5_cylinder_left_valve_drive
         to: "on"
         for: "01:30:00"
         id: left
       - platform: state
-        entity_id: binary_sensor.bdr_13_036609_active
+        entity_id: binary_sensor.control_room_esp32_control_room_opto_in6_cylinder_right_valve_drive
         to: "on"
         for: "01:30:00"
         id: right
@@ -665,18 +676,18 @@ automation:
             The {{ trigger.id }} cylinder has been calling for 90 minutes.
             Outlets: left {{ states('sensor.control_room_esp32_control_room_hot_water_cylinder_left_outlet_temperature') | float(0) | round(1) }} °C,
             right {{ states('sensor.control_room_esp32_control_room_hot_water_cylinder_right_outlet_temperature') | float(0) | round(1) }} °C.
- 
+
   - id: plant_alert_reheat_short
     alias: "Plant alert: reheat cut short (window closed)"
     mode: queued
     trigger:
       - platform: state
-        entity_id: binary_sensor.bdr_13_073145_active
+        entity_id: binary_sensor.control_room_esp32_control_room_opto_in5_cylinder_left_valve_drive
         from: "on"
         to: "off"
         id: left
       - platform: state
-        entity_id: binary_sensor.bdr_13_036609_active
+        entity_id: binary_sensor.control_room_esp32_control_room_opto_in6_cylinder_right_valve_drive
         from: "on"
         to: "off"
         id: right
@@ -705,7 +716,7 @@ automation:
             {{ best | float(0) | round(1) }} °C (setpoint {{ setpoint | round(0) }} °C):
             the hot water window probably closed before it was satisfied.
             It will finish in the next window; lengthen the window if this recurs.
- 
+
   - id: plant_alert_cylinder_overheat
     alias: "Plant alert: cylinder outlet above 70 °C"
     mode: single
@@ -723,7 +734,7 @@ automation:
           message: >
             {{ trigger.to_state.name }} is {{ trigger.to_state.state | float(0) | round(1) }} °C.
             The cylinder stat may have failed: the overheat cut-out is the last line of protection.
- 
+
   - id: plant_alert_weekly_60
     alias: "Plant alert: weekly hot water temperature not reached"
     mode: single
@@ -748,7 +759,7 @@ automation:
             right {{ states('sensor.right_cylinder_outlet_weekly_max') }} °C
             (target {{ states('input_number.alerts_weekly_dhw_target') | int }} °C; hubs set to 60 °C).
             Check that cylinder's reheats completed (schedule window, relay, probe).
- 
+
   - id: plant_alert_cylinder_pressure
     alias: "Plant alert: cylinder inlet pressure"
     mode: single
@@ -799,7 +810,7 @@ automation:
             {% if trigger.id == 'high' %}{{ trigger.to_state.name }}: {{ trigger.to_state.state | float(0) | round(2) }} bar. Above 4.5 bar: the expansion vessel may be losing its pre-charge (the expansion relief valve opens at 6 bar).
             {% elif trigger.id == 'low' %}Left {{ states('sensor.control_room_esp32_control_room_cylinder_left_inlet_pressure') | float(0) | round(2) }} bar, right {{ states('sensor.control_room_esp32_control_room_cylinder_right_inlet_pressure') | float(0) | round(2) }} bar with no water flowing. Below 2 bar at rest: a mains supply, strainer or pressure reducing valve problem.
             {% else %}{{ trigger.to_state.name }} below 0.2 V: gauge disconnected?{% endif %}
- 
+
   # ---------- Opto demand checks (after the junction-box rewire) ----------
   - id: plant_alert_timer_blocking_hot_water
     alias: "Plant alert: hot water timer blocking a call"
@@ -820,7 +831,7 @@ automation:
         data:
           title: "Hot water timer off"
           message: "Evohome is calling for hot water but the Danfoss timer output (IN2) is off. Set the TS715Si back to permanent ON."
- 
+
   - id: plant_alert_stat_not_passing
     alias: "Plant alert: cylinder stat not passing"
     mode: single
@@ -848,7 +859,7 @@ automation:
           message: >
             The {{ trigger.id }} cylinder's relay is on but its valve isn't being driven: the cylinder stat is
             satisfied below the Evohome setpoint, or the overheat cut-out has tripped.
- 
+
   - id: plant_alert_valve_no_boiler_call
     alias: "Plant alert: valve open but no boiler call"
     mode: single
@@ -869,7 +880,7 @@ automation:
         data:
           title: "Valve open, no boiler call"
           message: "A zone valve is being driven but the boiler call (IN1) is off: check that valve's end switch and the switched-live wiring."
- 
+
   # ---------- Sensors and boards ----------
   - id: plant_alert_implausible_ntc
     alias: "Plant alert: temperature probe fault"
@@ -894,7 +905,7 @@ automation:
             return {{ states('sensor.control_room_esp32_control_room_boiler_return_temperature') }},
             left outlet {{ states('sensor.control_room_esp32_control_room_hot_water_cylinder_left_outlet_temperature') }},
             right outlet {{ states('sensor.control_room_esp32_control_room_hot_water_cylinder_right_outlet_temperature') }}.
- 
+
   - id: plant_alert_board_offline
     alias: "Plant alert: control-room ESP32 offline"
     mode: single
@@ -912,7 +923,7 @@ automation:
         data:
           title: "Control-room ESP32 offline"
           message: "No contact for 5 minutes: boiler, cylinder and tundish monitoring is down."
- 
+
   - id: plant_alert_esp32_overheat
     alias: "Plant alert: control-room ESP32 too warm"
     mode: single
@@ -930,7 +941,7 @@ automation:
             Chip temperature {{ states.sensor | selectattr('entity_id', 'search', '^sensor\.control_room.*esp32_temperature$')
                | map(attribute='state') | first }} °C for 10 minutes (normal 40-55 °C).
             Check the enclosure's ventilation, the 3.3 V regulator and for a short on the board.
- 
+
   # ---------- No-heat check (boiler call on IN1, flow cold) ----------
   - id: plant_alert_call_without_heat
     alias: "Plant alert: boiler called, flow cold (lockout?)"
@@ -999,7 +1010,7 @@ automation:
         continue_on_error: true
         target:
           entity_id: counter.boiler_no_heat_calls_today
- 
+
   - id: plant_alert_failed_ignitions
     alias: "Plant alert: boiler failed ignitions"
     mode: single
@@ -1015,7 +1026,7 @@ automation:
             {{ states('counter.boiler_failed_ignitions_today') }} ignitions today didn't light (fan started, no flow rise within 2 min)
             (out of {{ states('sensor.boiler_starts_today') }} starts). A worn igniter electrode or flame sensor,
             or a gas supply issue: worth mentioning at the boiler service.
- 
+
   # ---------- Zones ----------
   - id: plant_alert_zone_frost
     alias: "Plant alert: a zone below 5.5 °C"
@@ -1041,7 +1052,7 @@ automation:
                | selectattr('attributes.current_temperature', 'number')
                | selectattr('attributes.current_temperature', 'lt', 5.5)
                | map(attribute='name') | join(', ') }}
- 
+
   - id: plant_record_heating_mode_restored
     alias: "Plant: record when a controller returns to Auto"
     description: "Stamps input_datetime.heating_mode_restored so the 'not warming' alert can hold off during recovery."
@@ -1106,7 +1117,7 @@ automation:
             Check actuators, bindings or valves.
             {% set mfl = states('sensor.understairs_ufh_manifold_flow_temperature') %}{% set mrt = states('sensor.understairs_ufh_manifold_return_temperature') %}{% set mdt = states('sensor.understairs_ufh_manifold_delta_t') %}For UFH zones, manifold now: flow {{ mfl if is_number(mfl) else 'n/a' }} °C, return {{ mrt if is_number(mrt) else 'n/a' }} °C, difference {{ mdt if is_number(mdt) else 'n/a' }} K, {{ states('sensor.understairs_ufh_controller_state') }}.
             A hot manifold points at that zone's actuator or loop; a cold one at the boiler or the mixing valve.
- 
+
   - id: plant_alert_heating_batteries
     alias: "Plant alert: Evohome device battery low"
     mode: single
@@ -1123,7 +1134,7 @@ automation:
           message: >
             {{ states.binary_sensor | selectattr('entity_id', 'search', '^binary_sensor\.(thm|trv|dhw)_.*_battery$')
                | selectattr('state', 'eq', 'on') | map(attribute='name') | join(', ') }}
- 
+
   # ---------- Daily digest ----------
   - id: plant_daily_digest
     alias: "Plant: daily heating digest"
@@ -1163,7 +1174,6 @@ automation:
             {% if is_state('input_boolean.alerts_cylinder_pressure', 'on') %}Inlets: left {{ (il | float(0) | round(2)) if is_number(il) else na }}, right {{ (ir | float(0) | round(2)) if is_number(ir) else na }} bar.{% endif %}
             {% set ot = states('sensor.back_garden_outdoor_temp_sensor_temperature') %}
             {% set om = states('sensor.outside_temperature_mean_24h') %}
-            {# gas_meter_mprn = placeholder for the meter serial and MPRN in the real entity ID #}
             {% set gy = states('sensor.octopus_energy_gas_gas_meter_mprn_previous_accumulative_consumption_kwh') %}
             {% set np = states('sensor.boiler_pressure_nightly_26c') %}
             {% set nl = state_attr('sensor.boiler_pressure_nightly_26c', 'loss_bar_per_day') %}

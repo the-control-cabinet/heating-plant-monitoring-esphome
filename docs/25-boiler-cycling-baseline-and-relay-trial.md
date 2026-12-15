@@ -46,3 +46,7 @@ Rejected on 28 Nov because it would "run the manifold pump on every right-cylind
 ## 5. Then
 
 Radiator balancing → (towel-rail trim, if no bypass yet) → 62-63 °C flow trial (pass: both cylinders still reach 60 °C). Stage 3 (HA-decided underfloor firing with its own minimum on time) remains the end state.
+
+## 6. Addendum 14-15 Dec 2026: the baseline goes live
+
+[`boiler_cycling.yaml`](../config/homeassistant/packages/boiler_cycling.yaml) classes every burn at switch-off by what was calling (underfloor 1 / 2-3 / 4+ zones, underfloor plus other, radiators, hot water, radiators plus hot water), counting a circuit that switched off within 30 s of the burner as calling. Each class keeps burns, burns under 3 min, minutes and return at switch-off, so the relay trial (2 Jan) compares like with like. First full day (14 Dec, the classing fix live from the evening): underfloor 4+ zones 6 burns (5 under 3 min), underfloor 1 zone 6 (all under 3 min), radiators 3, hot water 1; 6 earlier burns had no class (before the fix). 15 Dec morning: no unclassed burns.

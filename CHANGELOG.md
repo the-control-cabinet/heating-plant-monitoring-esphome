@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.29.0] - 2026-12-15 (batch 40)
+- New packages: `fdd_f24_f25.yaml` v1.2 (F24/F25 live), `boiler_cycling.yaml` v1.1 (burn classes), `data_quality.yaml` v1.2 (plausibility monitor); cards for both. `plant_use_cases.yaml` v8.4 (radiator zones at or above setpoint excluded; the one-off 13 Dec reseed removed from the repo copy). `heating_plant_alerts.yaml`: hot water alerts on IN5/IN6, not the RAMSES relay state.
+- Tools: tue15, relaylag, relayrf2, f26b, playtrial, playroom_air, cylloss2.
+- Docs: 04 (vent-cap nights 1-2, air check retired), 05 (standing loss by a quiet window, hot water relay radio), 15 (alerts off the radio, F24/F25, data-quality monitor), 24 (Lounge weekday, a genuine radiator share, zones at setpoint sized, Play room trial), 25 (baseline live). README status and config map.
+
 ## [0.28.0] - 2026-12-14 (batch 39)
 - `plant_use_cases.yaml` **v8.3**: gas from the smart meter's actual kWh (v6), shared minutes split per minute between the circuits calling (v7, checked against a half-hourly regression), underfloor zones scaled to actual underfloor gas, radiator zones by TRV demand with hub names at runtime (v8), midnight carry-over fix (v8.3). Cards v4 (radiator zones table, meter-based totals).
 - `leak_tracking.yaml` **v5**: UFH pump hours 24 h, expected loss from pump hours and the residual; report puts weather and heating hours first; duplicate change-weighted outside-mean sensor removed. New `leak-card.yaml`.

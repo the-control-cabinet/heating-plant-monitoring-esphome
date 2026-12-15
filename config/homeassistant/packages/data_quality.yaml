@@ -1,0 +1,56 @@
+# data_quality.yaml v1.2 (15 Dec 09:30: check 4 replaced - the Play Room's 2/3 radiator share is GENUINE (it is the zone calling in its
+#   06:00 and 15:00 recoveries; 15 Dec demand data), so a share threshold only gives false alarms. New check 4 catches the real fault:
+#   gas still being charged to a zone at/above its setpoint (the v8.4 exclusion failing)); v1.1 (14 Dec 22:20: F25 input entity id corrected to sensor.ufh_primary_change_30_min) - was v1 (14 Dec 2026) - /config/packages/. Point-health / plausibility monitor for the plant analytics, so a
+# wrong split or a dead input shows on a card instead of waiting for a manual check (14 Dec: three such faults found by hand:
+# burns classed 'none', an 'unknown' F25 input, the Play Room taking 64 % of radiator gas on a satisfied TRV).
+# Checks (all entities verified 13-14 Dec):
+#   1 gas circuits sum vs the meter (> 2 % or > 1 kWh apart)
+#   2 burn classes: > 20 % of today's burns with no call seen (>= 5 burns)
+#   3 key inputs unknown/unavailable for > 30 min
+#   4 a radiator zone's gas went up since the last run while its room was at/above setpoint (v8.4 exclusion not working)
+#   5 one underfloor zone > 60 % of underfloor gas (>= 10 kWh) -> check schedule / demand
+# Evaluated every 5 min (state = last run's issue list, so it lags one run). Reload: Template entities.
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+    binary_sensor:
+      - name: "Plant Data Quality Issue"
+        unique_id: plant_data_quality_issue
+        default_entity_id: binary_sensor.plant_data_quality_issue
+        device_class: problem
+        delay_on:
+          minutes: 30
+        state: "{{ (this.attributes.get('issues', []) | count) > 0 if this.attributes is defined else false }}"
+        attributes:
+          issues: >
+            {% set out = namespace(l=[]) %}
+            {% set act = states('sensor.gas_today_actual') %}
+            {% if act | is_number %}
+              {% set sumc = states('sensor.gas_today_ufh_estimate') | float(0) + states('sensor.gas_today_radiators_estimate') | float(0) + states('sensor.gas_today_hot_water_estimate') | float(0) %}
+              {% if (sumc - act | float) | abs > [1.0, 0.02 * act | float] | max %}{% set out.l = out.l + ['gas circuits %.1f vs meter %.1f kWh' % (sumc, act | float)] %}{% endif %}
+            {% endif %}
+            {% set d = state_attr('sensor.boiler_burns_today_detail', 'classes') or {} %}
+            {% set tot = namespace(n=0) %}{% for k, v in d.items() %}{% set tot.n = tot.n + v[0] %}{% endfor %}
+            {% if tot.n >= 5 and d.get('none', [0])[0] / tot.n > 0.2 %}{% set out.l = out.l + ['%d of %d burns with no call seen' % (d.get('none', [0])[0], tot.n)] %}{% endif %}
+            {% set keys = ['sensor.heating_leak_rate_norm', 'sensor.heating_leak_expected', 'sensor.ufh_pump_running_24h', 'sensor.gas_today_actual',
+                           'sensor.burner_split_hours_today', 'sensor.ufh_primary_change_30_min', 'sensor.understairs_ufh_primary_flow_temperature',
+                           'sensor.understairs_ufh_manifold_flow_temperature', 'sensor.understairs_ufh_manifold_return_temperature',
+                           'sensor.understairs_ufh_manifold_pressure', 'sensor.control_room_esp32_control_room_boiler_system_pressure',
+                           'sensor.control_room_esp32_control_room_boiler_flow_temperature', 'sensor.control_room_esp32_control_room_boiler_return_temperature',
+                           'binary_sensor.fdd_f24_mixing_valve_not_mixing', 'binary_sensor.fdd_f25_ufh_zone_valve_passing'] %}
+            {% for e in keys %}{% set s = states[e] %}
+              {% if s is none or (s.state in ['unknown', 'unavailable'] and (now() - s.last_changed).total_seconds() > 1800) %}{% set out.l = out.l + [e.split('.')[1] ~ ' ' ~ (s.state if s else 'missing')] %}{% endif %}
+            {% endfor %}
+            {% set rz = state_attr('sensor.gas_today_radiator_zones', 'kwh') or {} %}{% set nm = state_attr('sensor.gas_today_radiator_zones', 'names') or {} %}
+            {% set last = (this.attributes.get('rz_last') if this.attributes is defined else none) or {} %}
+            {% for k, v in rz.items() %}
+              {% set ce = states['climate.01_064696_' ~ k] or states['climate.rad_01_064696_' ~ k] %}
+              {% set ct = ce.attributes.current_temperature if ce else none %}{% set sp = ce.attributes.temperature if ce else none %}
+              {% if ct is number and sp is number and ct >= sp and k in last and v > last[k] + 0.001 %}{% set out.l = out.l + ['radiator zone %s charged %.3f kWh while at %.1f vs setpoint %.1f' % (nm.get(k, k), v - last[k], ct, sp)] %}{% endif %}
+            {% endfor %}
+            {% set zs = ['dining_room','kitchen','family_room','lounge','hall','utility_room'] %}
+            {% set ut = states('sensor.gas_today_ufh_estimate') | float(0) %}
+            {% if ut >= 10 %}{% for z in zs %}{% set v = states('sensor.gas_today_' ~ z ~ '_estimate') | float(0) %}{% if v / ut > 0.6 %}{% set out.l = out.l + ['UFH zone %s has %.0f %% of underfloor gas' % (z, 100 * v / ut)] %}{% endif %}{% endfor %}{% endif %}
+            {{ out.l }}
+          rz_last: "{{ state_attr('sensor.gas_today_radiator_zones', 'kwh') or {} }}"

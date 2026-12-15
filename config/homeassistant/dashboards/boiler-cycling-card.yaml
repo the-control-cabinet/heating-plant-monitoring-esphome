@@ -1,0 +1,30 @@
+# boiler-cycling-card.yaml v1.1 (14 Dec 2026: table no longer breaks before the first burn; Total shows 0 not unknown) - paste as a Manual card (whole file). Needs boiler_cycling.yaml v1.
+type: vertical-stack
+cards:
+  - type: markdown
+    title: Boiler burns today
+    content: |
+      {% set d = state_attr('sensor.boiler_burns_today_detail', 'classes') or {} %}
+      {% set names = [['ufh_1','UFH alone, 1 zone'],['ufh_2_3','UFH alone, 2-3 zones'],['ufh_4p','UFH alone, 4+ zones'],['ufh_plus','UFH + other'],['rads','Radiators alone'],['hw','Hot water alone'],['rads_hw','Radiators + hot water'],['none','No call seen']] %}
+      | Calling at switch-off | Burns | < 3 min | Avg burn | Return at off |
+      |:--|--:|--:|--:|--:|
+      {% for k, label in names if k in d -%}
+      | {{ label }} | {{ d[k][0] }} | {{ d[k][1] }} | {{ '%.1f' % (d[k][2] / d[k][0]) }} min | {{ '%.1f' % (d[k][3] / d[k][0]) }} °C |
+      {% endfor -%}
+      | **Total** | **{{ states('sensor.boiler_burns_today_detail') | int(0) }}** | **{{ states('sensor.boiler_short_burns_today') | int(0) }}** | **{{ states('sensor.boiler_average_burn_today') if is_number(states('sensor.boiler_average_burn_today')) else '-' }} min** | |
+
+      <small>Baseline 3-13 Dec: UFH alone ~25 burns/day (median 3.6-5.1 min), radiators alone median 5.1, hot water 49.9. Return below 54 °C = condensing.</small>
+  - type: statistics-graph
+    title: Burns per day (daily peak of each counter)
+    chart_type: line
+    period: day
+    days_to_show: 30
+    stat_types:
+      - max
+    entities:
+      - entity: sensor.boiler_burns_today_detail
+        name: All burns
+      - entity: sensor.ufh_alone_burns_today
+        name: UFH alone
+      - entity: sensor.boiler_short_burns_today
+        name: Under 3 min

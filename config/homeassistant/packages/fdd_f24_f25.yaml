@@ -1,0 +1,84 @@
+# fdd_f24_f25.yaml v1.2 (14 Dec 22:20: F25 read sensor.ufh_primary_change_30min, but HA named the statistics sensor
+#   from its name 'UFH Primary Change 30 min' -> sensor.ufh_primary_change_30_min, so F25 could never fire); v1.1 (14 Dec 2026 19:00: keep_last_sample so the 30-min change reads 0 rather than unknown when the
+#   primary is steady and reports rarely) - was v1 (14 Dec 2026) - /config/packages/. FDD rules F24 and F25 on the UFH primary probe (understairs v4.4).
+# Thresholds from 3 days of data (Fri 11 18:44 - Mon 14 18:44):
+#   mixing fraction (manifold flow - return)/(primary - return) while UFH heats: p05 0.32, median 0.58, p95/p99 0.88;
+#   manifold flow peaks: 1 zone 61.1 C, 2-3 zones 62.7 C, 4+ zones 59.6 C (single-zone ~60 C is F22, not a failure);
+#   primary rise in 10 min with the UFH valve shut >= 30 min and the burner firing: median -0.05, p99 +0.29, max +0.40 K.
+# F24 mixing valve not mixing: fraction >= 0.95 for 15 min with primary > 55 C, OR manifold flow > 64 C for 10 min.
+# F25 UFH zone valve passing: primary rises > 2.0 K over 30 min while the burner fires and the UFH valve has been shut >= 30 min.
+# Reloads: Statistics, Template entities, Automations.
+sensor:
+  - platform: statistics
+    name: "UFH Primary Change 30 min"
+    unique_id: ufh_primary_change_30min
+    entity_id: sensor.understairs_ufh_primary_flow_temperature
+    state_characteristic: change
+    max_age:
+      minutes: 30
+    sampling_size: 2000
+    keep_last_sample: true
+    precision: 2
+
+template:
+  - binary_sensor:
+      - name: "FDD F24 Mixing Valve Not Mixing"
+        unique_id: fdd_f24_mixing_valve_not_mixing
+        default_entity_id: binary_sensor.fdd_f24_mixing_valve_not_mixing
+        device_class: problem
+        delay_on:
+          minutes: 10
+        state: >
+          {% set p = states('sensor.understairs_ufh_primary_flow_temperature') | float(none) %}
+          {% set a = states('sensor.understairs_ufh_manifold_flow_temperature') | float(none) %}
+          {% set b = states('sensor.understairs_ufh_manifold_return_temperature') | float(none) %}
+          {% set heating = is_state('binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay', 'on') and is_state('binary_sensor.understairs_ufh_pump_running', 'on') %}
+          {% if p is none or a is none or b is none %}false
+          {% elif a > 64 %}true
+          {% elif heating and p > 55 and (p - b) > 10 and (a - b) / (p - b) >= 0.95 %}true
+          {% else %}false{% endif %}
+        attributes:
+          mixing_fraction: >
+            {% set p = states('sensor.understairs_ufh_primary_flow_temperature') | float(0) %}
+            {% set a = states('sensor.understairs_ufh_manifold_flow_temperature') | float(0) %}
+            {% set b = states('sensor.understairs_ufh_manifold_return_temperature') | float(0) %}
+            {{ ((a - b) / (p - b)) | round(2) if (p - b) > 10 else none }}
+          rule: "fraction >= 0.95 with primary > 55 C (15 min incl. delay), or manifold flow > 64 C (10 min)"
+
+      - name: "FDD F25 UFH Zone Valve Passing"
+        unique_id: fdd_f25_ufh_zone_valve_passing
+        default_entity_id: binary_sensor.fdd_f25_ufh_zone_valve_passing
+        device_class: problem
+        delay_on:
+          minutes: 2
+        state: >
+          {% set v = states.binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay %}
+          {% set shut30 = v is not none and v.state == 'off' and (now() - v.last_changed).total_seconds() >= 1800 %}
+          {{ shut30 and is_state('binary_sensor.control_room_esp32_control_room_boiler_burner_on', 'on')
+             and states('sensor.ufh_primary_change_30_min') | float(0) > 2.0 }}
+        attributes:
+          primary_change_30min: "{{ states('sensor.ufh_primary_change_30_min') }}"
+          rule: "primary +2 K in 30 min, burner firing, UFH valve shut >= 30 min (healthy max +0.4 K/10 min)"
+
+automation:
+  - id: fdd_f24_f25_notify
+    alias: "FDD F24/F25 UFH primary alerts"
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.fdd_f24_mixing_valve_not_mixing
+        to: "on"
+        for: { minutes: 5 }
+        id: f24
+      - trigger: state
+        entity_id: binary_sensor.fdd_f25_ufh_zone_valve_passing
+        to: "on"
+        id: f25
+    actions:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "{{ 'F24 UFH mixing valve not mixing' if trigger.id == 'f24' else 'F25 UFH zone valve passing' }}"
+          message: >
+            {% if trigger.id == 'f24' %}Manifold flow {{ states('sensor.understairs_ufh_manifold_flow_temperature') }} °C, primary
+            {{ states('sensor.understairs_ufh_primary_flow_temperature') }} °C, fraction {{ state_attr('binary_sensor.fdd_f24_mixing_valve_not_mixing', 'mixing_fraction') }} (normal 0.32-0.88).
+            {% else %}Primary rose {{ states('sensor.ufh_primary_change_30_min') }} K in 30 min with the UFH valve shut and the burner firing (healthy max +0.4 K/10 min).{% endif %}

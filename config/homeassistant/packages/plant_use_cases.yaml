@@ -1,6 +1,8 @@
 # =========================================================
-# Plant use cases (14 Dec 2026, v8.3 09:25: Gas Today Actual ignores the meter until it has reset after midnight (yesterday's
-#   total held ~30 min spiked every circuit's daily max); v8.2 13 Dec: one-off reseed of 13 Dec zone weights (removed in this repo copy); v8.1 18:10: zone names also from climate.rad_01_064696_<nn>, 'Evohome Zone (...)' trimmed; v8 18:00: radiator zones - the radiators' gas each minute shared across the upstairs hub's zones by
+# Plant use cases (14 Dec 2026, v8.4 19:00: radiator zone split ignores a zone's TRV demand while the room is at/above
+#   setpoint (Play Room took 64 % of radiator gas on 14 Dec on demand reported while 1 K above setpoint); v8.3 09:25: Gas Today Actual ignores the meter until it has reset after midnight (yesterday's
+#   total held ~30 min spiked every circuit's daily max); v8.2 18:40: one-off reseed of 13 Dec underfloor zone weights (repo copy: reseed lines removed)
+#   (lounge 41 / dining 21 / family 16 / kitchen 13 / hall 10 / utility 0 %), replacing the v6-based seed; v8.1 18:10: zone names also from climate.rad_01_064696_<nn>, 'Evohome Zone (...)' trimmed; v8 18:00: radiator zones - the radiators' gas each minute shared across the upstairs hub's zones by
 #   heat demand (zones found by pattern 01_064696_<nn>_heat_demand, named from the hub's zone climate entity); v7 17:45: shared burner minutes split per minute between the circuits calling (checked against a
 #   regression of half-hourly supplier gas on manifold heat, 5-11 Dec: daily split agrees within ~4 kWh); underfloor zones scaled to
 #   the actual underfloor gas incl. their share of shared minutes. 'Shared' is now information only (overlap time); v6 17:30: circuit kWh = the smart meter's ACTUAL gas today x each circuit's share of burner time
@@ -238,6 +240,10 @@ template:
             {% for s in states.sensor | selectattr('entity_id', 'search', '01_064696_[0-9a-f]{2}_heat_demand$') %}
               {% set k = s.entity_id | regex_findall_index('01_064696_([0-9a-f]{2})_heat_demand$') %}
               {% set v = s.state | float(0) %}
+              {# v8.4: a TRV still reporting demand while its room is at/above setpoint gets no share (Play Room case) #}
+              {% set ce = states['climate.01_064696_' ~ k] or states['climate.rad_01_064696_' ~ k] %}
+              {% if ce is not none and ce.attributes.current_temperature is number and ce.attributes.temperature is number
+                    and ce.attributes.current_temperature >= ce.attributes.temperature %}{% set v = 0 %}{% endif %}
               {% if v > dem.d.get(k, -1) %}{% set dem.d = dict(dem.d, **{k: v}) %}{% endif %}
             {% endfor %}
             {% set tot = dem.d.values() | sum %}

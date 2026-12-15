@@ -1,0 +1,10 @@
+# data-quality-card.yaml v1.1 (14 Dec 2026: shows 'not checked yet' before the first 5-min run instead of a false pass) - Manual card. Needs data_quality.yaml v1.
+type: markdown
+title: Plant data quality
+content: |
+  {% set i = state_attr('binary_sensor.plant_data_quality_issue', 'issues') %}
+  {% if i is none %}⏳ Not checked yet (first check within 5 min of a reload).
+  {% elif i %}{% for x in i %}- ⚠️ {{ x }}
+  {% endfor %}{% else %}✅ All checks pass: gas split = meter, burns classified, key inputs live, no zone dominating.{% endif %}
+
+  <small>Checked every 5 min; the alert turns on after 30 min. Checks: circuits vs meter, burns with no call, 15 key inputs, one radiator zone > 50 %, one UFH zone > 60 %.</small>
