@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.0] - 2026-12-18 (batch 41)
+- Gauge box clamp order recorded (doc 04, understairs YAML comment). `heating_plant_alerts.yaml`: short-cycling alert names a **phantom call (F23)** when the underfloor is calling with its pump off; manifold temperatures to 1 dp; the boiler cold point ignores readings below 0.3 bar (a boiler drained for a service no longer fires "pressure falling").
+- `cylinder_inlet_floor_trend.yaml`: a night only counts if the inlet is back within 0.5 bar of expected at 05:00 (a held-up night no longer fires the drift alert).
+- Understairs firmware **v4.8** (`config/esphome/understairs-monitor.yaml`): clamp on two turns (scale 2.5), flow-bar transducer (GPIO4) and cooker clamp (GPIO2) enabled; wiring notes for the 6 m USB supply and the flow-bar zero.
+- Tools: tundish, tundish2, floor, proxy2 (pump-hour stand-in validated: relay + 1.8 h), fga2 (service afternoon timeline), bleed, now16, fri18b.
+- Docs: 04 (vents ruled out, service drain, sensor zero offset, bleed, flow-bar transducer, gauge box layout, pump-hour backup, halves test A-B-B-A), 05 (relief valve timeline, plumber's view, two inlet false alerts fixed, mains sensor checked), 10 (board moved, v4.8), 15 (three alerts corrected, orphaned automations removed), 16 §14 (annual service and flue gas, phantom calls measured), 24 §8 (a silent radiator valve, an overshooting room, Play room evenings). Journal 16-18 Dec. README status and short version.
+
 ## [0.29.0] - 2026-12-15 (batch 40)
 - New packages: `fdd_f24_f25.yaml` v1.2 (F24/F25 live), `boiler_cycling.yaml` v1.1 (burn classes), `data_quality.yaml` v1.2 (plausibility monitor); cards for both. `plant_use_cases.yaml` v8.4 (radiator zones at or above setpoint excluded; the one-off 13 Dec reseed removed from the repo copy). `heating_plant_alerts.yaml`: hot water alerts on IN5/IN6, not the RAMSES relay state.
 - Tools: tue15, relaylag, relayrf2, f26b, playtrial, playroom_air, cylloss2.

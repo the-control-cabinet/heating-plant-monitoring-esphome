@@ -1,3 +1,7 @@
+# 17 Dec 2026: a night now also needs the inlet itself to be back within 0.5 bar of expected at 05:00. On 17 Dec the
+#   right cylinder (reheated 16:34-16:49, no draw after) sat held up at 3.37 bar all night (+1.0) but one dip took the
+#   3-hour minimum to +0.45, just inside the 0.5 skip limit, so a held-up night counted and fired a false drift alert.
+#   The 17 Dec right value (0.45) stays in the right history until it ages out (7 nights). Reload: Template entities.
 # Cylinder inlet overnight floor trend (16 Nov 2026).
 # Each night, the lowest "inlet vs expected" value between 02:00 and 05:00 is the cylinder's floor:
 # the inlet pressure once it has settled back to the supply after the last draw. A drift of that floor
@@ -53,13 +57,13 @@ template:
         unit_of_measurement: "bar"
         icon: mdi:arrow-collapse-down
         state: >
-          {% set v = states('sensor.cylinder_left_inlet_vs_expected_min_3h') %}
-          {% if is_number(v) and (v | float) | abs <= 0.5 %}{{ v | float | round(2) }}
+          {% set v = states('sensor.cylinder_left_inlet_vs_expected_min_3h') %}{% set n5 = states('sensor.cylinder_left_inlet_vs_expected') %}
+          {% if is_number(v) and (v | float) | abs <= 0.5 and is_number(n5) and (n5 | float) | abs <= 0.5 %}{{ v | float | round(2) }}
           {% else %}{{ this.state if this is defined and this.state not in ['unknown', 'unavailable', None] else 'unknown' }}{% endif %}
         attributes:
           valid_tonight: >
-            {% set v = states('sensor.cylinder_left_inlet_vs_expected_min_3h') %}
-            {{ is_number(v) and (v | float) | abs <= 0.5 }}
+            {% set v = states('sensor.cylinder_left_inlet_vs_expected_min_3h') %}{% set n5 = states('sensor.cylinder_left_inlet_vs_expected') %}
+            {{ is_number(v) and (v | float) | abs <= 0.5 and is_number(n5) and (n5 | float) | abs <= 0.5 }}
           raw_tonight: "{{ states('sensor.cylinder_left_inlet_vs_expected_min_3h') }}"
           previous_avg: >
             {% set h = (this.attributes.history if this is defined and this.attributes.history is defined else []) | list %}
@@ -68,21 +72,21 @@ template:
             {{ ((this.attributes.history if this is defined and this.attributes.history is defined else []) | list) | count }}
           history: >
             {% set h = (this.attributes.history if this is defined and this.attributes.history is defined else []) | list %}
-            {% set v = states('sensor.cylinder_left_inlet_vs_expected_min_3h') %}
-            {% if is_number(v) and (v | float) | abs <= 0.5 %}{{ (h + [v | float | round(2)])[-7:] }}{% else %}{{ h }}{% endif %}
+            {% set v = states('sensor.cylinder_left_inlet_vs_expected_min_3h') %}{% set n5 = states('sensor.cylinder_left_inlet_vs_expected') %}
+            {% if is_number(v) and (v | float) | abs <= 0.5 and is_number(n5) and (n5 | float) | abs <= 0.5 %}{{ (h + [v | float | round(2)])[-7:] }}{% else %}{{ h }}{% endif %}
 
       - name: "Cylinder right inlet overnight floor"
         unique_id: cylinder_right_inlet_overnight_floor
         unit_of_measurement: "bar"
         icon: mdi:arrow-collapse-down
         state: >
-          {% set v = states('sensor.cylinder_right_inlet_vs_expected_min_3h') %}
-          {% if is_number(v) and (v | float) | abs <= 0.5 %}{{ v | float | round(2) }}
+          {% set v = states('sensor.cylinder_right_inlet_vs_expected_min_3h') %}{% set n5 = states('sensor.cylinder_right_inlet_vs_expected') %}
+          {% if is_number(v) and (v | float) | abs <= 0.5 and is_number(n5) and (n5 | float) | abs <= 0.5 %}{{ v | float | round(2) }}
           {% else %}{{ this.state if this is defined and this.state not in ['unknown', 'unavailable', None] else 'unknown' }}{% endif %}
         attributes:
           valid_tonight: >
-            {% set v = states('sensor.cylinder_right_inlet_vs_expected_min_3h') %}
-            {{ is_number(v) and (v | float) | abs <= 0.5 }}
+            {% set v = states('sensor.cylinder_right_inlet_vs_expected_min_3h') %}{% set n5 = states('sensor.cylinder_right_inlet_vs_expected') %}
+            {{ is_number(v) and (v | float) | abs <= 0.5 and is_number(n5) and (n5 | float) | abs <= 0.5 }}
           raw_tonight: "{{ states('sensor.cylinder_right_inlet_vs_expected_min_3h') }}"
           previous_avg: >
             {% set h = (this.attributes.history if this is defined and this.attributes.history is defined else []) | list %}
@@ -91,8 +95,8 @@ template:
             {{ ((this.attributes.history if this is defined and this.attributes.history is defined else []) | list) | count }}
           history: >
             {% set h = (this.attributes.history if this is defined and this.attributes.history is defined else []) | list %}
-            {% set v = states('sensor.cylinder_right_inlet_vs_expected_min_3h') %}
-            {% if is_number(v) and (v | float) | abs <= 0.5 %}{{ (h + [v | float | round(2)])[-7:] }}{% else %}{{ h }}{% endif %}
+            {% set v = states('sensor.cylinder_right_inlet_vs_expected_min_3h') %}{% set n5 = states('sensor.cylinder_right_inlet_vs_expected') %}
+            {% if is_number(v) and (v | float) | abs <= 0.5 and is_number(n5) and (n5 | float) | abs <= 0.5 %}{{ (h + [v | float | round(2)])[-7:] }}{% else %}{{ h }}{% endif %}
 
 automation:
   - id: plant_alert_inlet_floor_trend

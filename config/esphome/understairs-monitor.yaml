@@ -1,4 +1,23 @@
-# understairs-monitor.yaml (device understairs-monitor, "ESP32 Understairs"). As flashed 11 Dec 2026 ~19:00 (v4.4). Live copy.
+# understairs-monitor.yaml (device understairs-monitor, "ESP32 Understairs"). v4.8, flashed 17 Dec 2026 19:59. Live copy.
+# v4.8 17 Dec 19:55: HCC80R supply clamp now has TWO turns of the live through it (double the signal, finer
+#   resolution) -> 'UFH Controller Supply Current' multiply 5.0 -> 2.5 so it still reads true amps and the pump-state
+#   bands (Pump off < 0.08, Actuators opening 0.08-0.20, Pump running > 0.20 A) stay valid. Otherwise as v4.7.
+# v4.7 17 Dec: no logic change from v4.6 (comments only). Flow-bar transducer FITTED 17 Dec on the flow-bar drain cock
+#   before an open-air zero, so flowbar_zero_v stays 0.500 for the first flash; zero it AGAINST THE RETURN BAR with the
+#   UFH pump off (both bars then read the same): flowbar_zero_v = 0.500 + (flow - return) x 4 / 5.516, then reflash.
+#   Gauge box clamp order (each box): raw | divided | GND | 5V; 10k raw-divided, 20k divided-GND, 10 uF + 100 nF GND-5V.
+#   New 6 m USB lead: measure 5 V at a gauge box (W1-W4); the transducers are ratiometric and this file does not
+#   correct for the supply, so a low supply shifts both bars (return zero 0.464 was set on the old lead).
+#   Cooker clamp: lead run, clamp to go round the cooker LIVE at the consumer unit later; until then the input
+#   floats and the 0.3 A noise floor should hold 'Cooker Circuit Current' at 0.
+# v4.6 15 Dec: cooker clamp (SCT013-030 on GPIO2, 'Cooker Circuit Current' + 'Cooker On') ENABLED - flash after fitting the clamp.
+#   Includes v4.5's flow-bar transducer on GPIO4: until that is fitted (Wed), 'UFH Manifold Flow Bar Pressure' and
+#   'UFH Manifold Differential Pressure' read an open input - ignore them until then.
+# v4.5 14 Dec (staged; flash at the Wed 16 Dec power-down): + 'UFH Manifold Flow Bar Pressure' (GPIO4, second 0.5-4.5 V
+#   transducer on the FLOW-bar drain cock, same divider box as the return-bar one) and 'UFH Manifold Differential
+#   Pressure' (flow bar - return bar = pump head across the loops: a flow / resistance indicator - rises as loops close,
+#   with sludge or air; checks the manifold bypass once fitted). Not a leak locator: both bars read the same with the pump off.
+#   Zero: set flowbar_zero_v from the reading open to air before fitting (see substitutions).
 # v4.4 11 Dec: + 'UFH Primary Flow Temperature' (GPIO7): primary flow up into the mixing valve.
 #   No resistor was fitted on IO4 after all and the 3V3 terminals are full, so the 10k pull-up is fed from
 #   IO15 held HIGH as its own 3.3 V source (same trick as IO16, ~0.3 mA): IO15 -> 10k -> IO7 -> NTC -> GND.
@@ -20,6 +39,9 @@ substitutions:
   manifold_temp_coeff: "0.0022"   # bar per K vs manifold return (v4.3, 10 Dec)
   # Transducer output at 0 bar gauge (open to air). Nominal 0.500 V; set from the bench reading, then reflash.
   manifold_zero_v: "0.464"   # 7 Dec 22:21: open to air, 5-min mean -0.050 bar at 0.500 = 0.4637 V
+  # v4.5 flow-bar transducer. Nominal 0.500. Fitted before an open-air zero (17 Dec), so: with the UFH pump OFF, read
+  # both bars (5-min means), then flowbar_zero_v = 0.500 + (flow - return) x 4 / 5.516 and reflash.
+  flowbar_zero_v: "0.500"
 
 esphome:
   name: understairs-monitor
@@ -69,9 +91,9 @@ bluetooth_proxy:
 interval:
   - interval: 5s
     then:
-      # Cooker clamp disabled 4 Dec (not fitted): re-enable these two lines with the cooker blocks
-      # - component.update: cooker_current
-      # - delay: 1200ms
+      # v4.6: cooker clamp enabled (fitted 15 Dec)
+      - component.update: cooker_current
+      - delay: 1200ms
       - component.update: ufh_pump_current
 
 
@@ -104,29 +126,28 @@ sensor:
   # Clamp tip -> IO40, clamp sleeve -> GND
   # IO38 and IO40 are unconfigured posts, so they are not in this file
   # ===========================================================
-  # DISABLED 4 Dec 2026: clamp not fitted (an open input read 0.31 A of noise). To enable once the
-  # electrician has fitted the clamp: remove the leading '# ' from the lines below, the two interval
-  # lines and the "Cooker On" binary sensor.
-  # - platform: adc
-  #   pin: GPIO2
-  #   id: cooker_adc
-  #   attenuation: 12db
-  #   update_interval: never
-  #   internal: true
+  # ENABLED v4.6 15 Dec (clamp fitted round the cooker live). 0.3 A noise floor + 30x scale provisional:
+  # check idle reads 0 and a hob ring on reads a sensible current, then refine.
+  - platform: adc
+    pin: GPIO2
+    id: cooker_adc
+    attenuation: 12db
+    update_interval: never
+    internal: true
 
-  # - platform: ct_clamp
-  #   sensor: cooker_adc
-  #   name: "Cooker Circuit Current"
-  #   id: cooker_current
-  #   sample_duration: 1000ms
-  #   update_interval: never
-  #   accuracy_decimals: 2
-  #   filters:
-  #     - multiply: 30.0   # 1V RMS = 30A. Refine with calibrate_linear against a known load.
-  #     # Noise floor: below 0.3 A is idle noise (or no clamp fitted), report 0. Provisional.
-  #     - lambda: |-
-  #         return (x < 0.3f) ? 0.0f : x;
-  #     - delta: 0.05
+  - platform: ct_clamp
+    sensor: cooker_adc
+    name: "Cooker Circuit Current"
+    id: cooker_current
+    sample_duration: 1000ms
+    update_interval: never
+    accuracy_decimals: 2
+    filters:
+      - multiply: 30.0   # 1V RMS = 30A. Refine with calibrate_linear against a known load.
+      # Noise floor: below 0.3 A is idle noise (or no clamp fitted), report 0. Provisional.
+      - lambda: |-
+          return (x < 0.3f) ? 0.0f : x;
+      - delta: 0.05
 
   # ===========================================================
   # UFH MANIFOLD PRESSURE - 0.5-4.5 V transducer, 0-80 psi (0-5.516 bar), G1/4, 5 V supply
@@ -193,6 +214,60 @@ sensor:
           send_first_at: 6
 
   # ===========================================================
+  # v4.5 UFH MANIFOLD FLOW-BAR PRESSURE - second 0.5-4.5 V transducer, 0-80 psi, G1/4, 5 V supply, on the FLOW-bar drain
+  # cock (reducing piece + rubber washer + Dowty, handle open after fitting). Wired exactly as the return-bar sensor:
+  # 10k/20k divider + 10 uF//100 nF in a 4-Wago gauge box at the sensor; cable signal -> GPIO4; 10 uF GPIO4(+) -> GND on
+  # the board; 5V/GND to the board terminals. GPIO4 = ADC1, free since v4.4 (no resistor was fitted there).
+  # ===========================================================
+  - platform: adc
+    pin: GPIO4
+    id: ufh_flowbar_pressure_adc
+    attenuation: 12db
+    update_interval: 500ms
+    internal: true
+    filters:
+      - median:
+          window_size: 7
+          send_every: 4
+          send_first_at: 4
+
+  - platform: template
+    name: "UFH Manifold Flow Bar Pressure"
+    id: ufh_flowbar_pressure
+    unit_of_measurement: "bar"
+    device_class: pressure
+    state_class: measurement
+    accuracy_decimals: 3
+    update_interval: 2s
+    lambda: |-
+      float v = id(ufh_flowbar_pressure_adc).state * 1.5f;   // undo the 10k/20k divider
+      if (isnan(v) || v < 0.30f || v > 4.80f) return NAN;
+      return (v - ${flowbar_zero_v}f) * 5.516f / 4.0f;
+    filters:
+      - sliding_window_moving_average:
+          window_size: 15
+          send_every: 5
+      - delta: 0.002
+
+  - platform: template
+    name: "UFH Manifold Differential Pressure"
+    id: ufh_manifold_dp
+    unit_of_measurement: "bar"
+    device_class: pressure
+    state_class: measurement
+    accuracy_decimals: 3
+    update_interval: 10s
+    lambda: |-
+      float f = id(ufh_flowbar_pressure).state;
+      float r = id(ufh_manifold_pressure).state;
+      if (isnan(f) || isnan(r)) return NAN;
+      return f - r;   // pump head across the loops; ~0 with the pump off (zero offset check)
+    filters:
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 3
+
+  # ===========================================================
   # UFH PUMP current - SCT013-005 (5A = 1V RMS)   LEFT side
   # Clamp is on the HCC80R SUPPLY live (controller + actuators + pump), inside the HCC80R wiring centre
   # (local isolator OFF while fitting). Not at the consumer unit.
@@ -216,7 +291,7 @@ sensor:
     update_interval: never
     accuracy_decimals: 3
     filters:
-      - multiply: 5.0    # 1V RMS = 5A. Refine against a known load.
+      - multiply: 2.5    # v4.8: TWO turns through the clamp since 17 Dec, so 1V RMS = 2.5A (was 5.0 with one turn).
       # 4 Dec: the clamp is on the HCC80R SUPPLY (controller + actuators + pump), not the pump core.
       # Noise floor lowered 0.05 -> 0.01 A so the actuator-only level stays visible. Re-set from data.
       - lambda: |-
@@ -406,11 +481,11 @@ binary_sensor:
     name: "ESP32 Understairs Online"
 
   # Thresholds are PROVISIONAL. Set them just above the idle noise reading once wired.
-  # Cooker On: DISABLED with the cooker clamp (not fitted). Threshold provisional.
-  # - platform: template
-  #   name: "Cooker On"
-  #   lambda: |-
-  #     return id(cooker_current).has_state() && id(cooker_current).state > 1.0;
+  # Cooker On (v4.6 enabled). Threshold provisional.
+  - platform: template
+    name: "Cooker On"
+    lambda: |-
+      return id(cooker_current).has_state() && id(cooker_current).state > 1.0;
 
   - platform: template
     name: "UFH Pump Running"

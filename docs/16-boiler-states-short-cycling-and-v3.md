@@ -156,3 +156,15 @@ Both flashed (18 Nov ~22:00, 19 Nov 10:24). The 18 Nov fix was confirmed the nex
 **What's left: UFH-only short calls.** Near setpoint the UFH relay still runs 1-5 min every 20 min (29 Nov 14:10-15:10: four 1.2-min calls, each a 1.0-min burn). The burn is the call; no boiler setting reaches it. Binding the UFH relay as the downstairs boiler relay would give it the 5-min minimum, but was rejected: it would open the UFH valve and run the manifold pump on every right cylinder reheat. The fix is Home Assistant control with its own minimum on time.
 
 Energy view of the same changes: [doc 20](20-gas-use-vs-weather-and-condensing.md).
+
+## 14. Annual service, 16 Dec 2026
+
+**Found and done:** the condensate trap was very dirty and partly blocked (the pipe was clear) and was cleaned; a white deposit (most likely aluminium oxide from the heat exchanger) was flushed out; no leak in the boiler; the boiler's own expansion vessel holds its charge; dead insects cleared from the case; the MagnaClean was dirty but not badly. The boiler's fault log was unchanged (F1, FU, F1, all before 22 Nov).
+
+**Flue gas.** Ratio 0.0009 (limit 0.004), CO 75 ppm, CO₂ 8.4 %, excess air 41 %. The manual's figures for the 30 kW model are CO₂ 9.3 % at maximum and 8.8 % at minimum, ±0.7. The reading was taken about 10 minutes into a 46-minute firing with radiators, underfloor and both cylinders calling (not in service mode); the fan current (median 0.49 A, peak 0.59 A against a normal 0.47 A) says the boiler was probably modulating high, so the CO₂ is probably just under the 8.6 % lower limit for maximum rate. Combustion is clean. To repeat on the return visit at SH and SL after 5 minutes of steady firing.
+
+**Noted for the next service:** the flue isn't properly vertical and there is staining on the pipe inside the boiler leading to the flue.
+
+**First nights after.** Fewer burns on a colder night (8 against 14-20) and a higher condensing share (75 % against 64-66 %), but one night and colder weather can do that on their own; the comparison is scheduled for 23 Dec, with hot water reheats first (they aren't touched by the underfloor test or the radiator balancing).
+
+**Phantom calls measured (15-16 Dec).** Twelve spells over two days, every 20 minutes in runs (2.2-2.3 min each, burner on for the whole spell, hub demand 0 at the start of most), about 29 burner minutes in total, on days of 8-13 °C outside: the hub's TPI pulse firing the boiler with the underfloor pump off. A cost in starts more than gas; the fix stays HA control.

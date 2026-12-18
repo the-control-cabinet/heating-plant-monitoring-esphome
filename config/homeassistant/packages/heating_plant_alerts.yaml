@@ -1,3 +1,4 @@
+# 18 Dec 2026: short-cycling alert - UFH-only start with the UFH pump OFF now says 'Phantom call (F23)' (no heat taken), not 'known behaviour'; manifold temperatures rounded to 1 dp. 17 Dec: cold point ignores readings below 0.3 bar. Reload: Automations + Template entities.
 # 15 Dec 2026: 'reheat cut short' now triggers on the valve drive optos (IN5/IN6) going off, not the RAMSES relay state:
 #   since the 14 Dec remount HA misses or delays some hot water relay switches (right off seen 7 h late, left 06:00 call missed),
 #   which would fire this alert falsely. No alert now depends on HA hearing the hot water BDR91s. Reload: Automations.
@@ -216,6 +217,8 @@ template:
   # water temperature (mean of the flow and return NTCs) is stored with it. Reset just after 06:00, once the
   # daily cold minimum below has copied it. Water a few degrees colder reads ~0.02-0.05 bar lower with no
   # water lost (21 Nov: 0.98 bar after a much colder night), so each day's figure needs its temperature.
+  # 17 Dec 2026: readings below 0.3 bar are ignored. The 16 Dec service drained the boiler (0.03 bar) and that
+  # became the day's cold minimum, firing a false 'pressure falling' alert. An empty boiler is the pressure alert's job.
   - trigger:
       - platform: time_pattern
         minutes: "/1"
@@ -238,18 +241,18 @@ template:
         unit_of_measurement: "bar"
         icon: mdi:thermometer-water
         state: >
-          {% set prev = this.state | float if is_number(this.state) else none %}{% set low = trigger.id == 'tick' and off20 and is_number(p) and (prev is none or (p | float) < prev) %}
+          {% set prev = this.state | float if is_number(this.state) else none %}{% set low = trigger.id == 'tick' and off20 and is_number(p) and (p | float) >= 0.3 and (prev is none or (p | float) < prev) %}
           {% if trigger.id == 'reset' %}{{ none }}
           {% elif low %}{{ p | float | round(3) }}
           {% else %}{{ prev }}{% endif %}
         attributes:
           water_temperature: >
-            {% set prev = this.state | float if is_number(this.state) else none %}{% set low = trigger.id == 'tick' and off20 and is_number(p) and (prev is none or (p | float) < prev) %}
+            {% set prev = this.state | float if is_number(this.state) else none %}{% set low = trigger.id == 'tick' and off20 and is_number(p) and (p | float) >= 0.3 and (prev is none or (p | float) < prev) %}
             {% if trigger.id == 'reset' %}{{ none }}
             {% elif low %}{{ w }}
             {% else %}{{ this.attributes.get('water_temperature') }}{% endif %}
           at: >
-            {% set prev = this.state | float if is_number(this.state) else none %}{% set low = trigger.id == 'tick' and off20 and is_number(p) and (prev is none or (p | float) < prev) %}
+            {% set prev = this.state | float if is_number(this.state) else none %}{% set low = trigger.id == 'tick' and off20 and is_number(p) and (p | float) >= 0.3 and (prev is none or (p | float) < prev) %}
             {% if trigger.id == 'reset' %}{{ none }}
             {% elif low %}{{ now().strftime('%H:%M') }}
             {% else %}{{ this.attributes.get('at') }}{% endif %}
@@ -510,8 +513,9 @@ automation:
             {% elif dt < 5 %}Little heat being taken: water is coming back almost as hot as it left (low flow, few loops or radiators open, or the UFH mixing valve drawing little).
             {% elif dt < 15 %}Some heat being taken: the load is close to the boiler's minimum output.
             {% else %}Plenty of heat being taken, so not low flow: likely a warm-up or recovery, with the boiler cycling on its own limits.{% endif %}
-            {% if ns.calling == ['UFH'] %}UFH only: near setpoint the UFH relay (bound as a zone valve) pulses for about 1-3 min every 20 min with no minimum on time, and each pulse fires the boiler. Known behaviour until HA/OpenTherm control (Phase 3), not a fault.{% endif %}
-            {% if is_state('binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay', 'on') %}{% set mfl = states('sensor.understairs_ufh_manifold_flow_temperature') %}{% set mrt = states('sensor.understairs_ufh_manifold_return_temperature') %}UFH manifold: flow {{ mfl if is_number(mfl) else 'n/a' }} °C, return {{ mrt if is_number(mrt) else 'n/a' }} °C, {{ states('sensor.understairs_ufh_controller_state') }}.{% endif %}
+            {% if ns.calling == ['UFH'] and is_state('binary_sensor.understairs_ufh_pump_running', 'off') %}Phantom call (F23): UFH relay on but the UFH pump is off, so no heat is being taken - the boiler is firing into the primary. Comes from the hub's 20-min TPI pulse with every zone at 0; fix is HA/OpenTherm control (Phase 3).
+            {% elif ns.calling == ['UFH'] %}UFH only: near setpoint the UFH relay (bound as a zone valve) pulses for about 1-3 min every 20 min with no minimum on time, and each pulse fires the boiler. Known behaviour until HA/OpenTherm control (Phase 3), not a fault.{% endif %}
+            {% if is_state('binary_sensor.control_room_esp32_control_room_opto_in7_ufh_relay', 'on') %}{% set mfl = states('sensor.understairs_ufh_manifold_flow_temperature') %}{% set mrt = states('sensor.understairs_ufh_manifold_return_temperature') %}UFH manifold: flow {{ (mfl | float) | round(1) if is_number(mfl) else 'n/a' }} °C, return {{ (mrt | float) | round(1) if is_number(mrt) else 'n/a' }} °C, {{ states('sensor.understairs_ufh_controller_state') }}.{% endif %}
       - delay: "01:00:00"
 
   - id: plant_alert_flow_overheat

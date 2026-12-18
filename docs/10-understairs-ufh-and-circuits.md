@@ -217,3 +217,10 @@ All four overshoot episodes that day (04:53-05:41, peak 62.1 °C, boiler flow 65
 Hall back on its schedule 12:14 (blocks ended, [doc 04](04-pressure-and-leak-diagnosis.md)). Dining's first call on 10 Dec was 07:19 (mild night), so no single-zone overshoot that morning. The Dining / Play room / overshoot decision (recommended: start a second zone, Kitchen, with Dining's early start so the mixer never runs one zone; alternatives: the bypass alone, or the mixing valve at 45 °C) is taken on 11 Dec, one change at a time.
 
 The UFH manifold card gains manifold pressure, the 10-minute pressure and boiler pressure rows and a 48 h pressure graph.
+
+## Addendum 16-17 Dec 2026: the board moved, a second transducer, two turns on the clamp (firmware v4.8)
+
+- **Moved and rewired:** fixed to the wall, cable trays finished, a new 6 m USB lead. Back online 17 Dec 19:59 with the HCC80R clamp and the primary flow probe; the manifold flow and return probes and both gauge boxes follow.
+- **HCC80R supply clamp on two turns:** double the signal, finer resolution; the firmware scale went from 5.0 to 2.5 A per volt so the pump-state bands still apply (pump running 0.33-0.38 A as before). Idle now reads ~0.00-0.01 A: the old 0.04-0.06 A "floor" was mostly noise.
+- **Flow-bar transducer (GPIO4)** and **cooker clamp (GPIO2)** in the firmware since v4.5/v4.6; the cooker clamp goes on at the consumer unit next. With nothing connected, those inputs float and read nonsense (two pressures near 2 bar, a cooker current of 1.2 A): ignore until wired.
+- **6 m USB:** the transducers are ratiometric and the firmware doesn't correct for the supply, so the 5 V at a gauge box is to be measured before trusting absolute pressures.

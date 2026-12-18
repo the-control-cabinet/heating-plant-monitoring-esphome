@@ -515,3 +515,35 @@ Each night is stated with its weather and heating hours first, then judged again
 **Not decisive.** The two nights point opposite ways, and on a mild night the expected loss (~0.04) is about the size of the night-to-night scatter (~±0.03). The decision rule set on 15 Dec: the caps stay shut until one night with at least 8 h of underfloor pumping has been seen with them shut; then they reopen and the loops are tested in halves.
 
 **Air check retired.** Comparing the manifold flow-return gap by zones calling, day against day, was meant to show air building up behind the shut vents. Restricted to real heating (pump on, underfloor zone valve open for 20 min, primary above 50 °C), only two days in nine had any qualifying minutes: heat reaches this manifold in short TPI pulses, so the gap is mostly warm-up. The air test is now physical: on reopening, note whether each vent hisses or spits.
+
+## Addendum 16-18 Dec 2026: the vents ruled out, a service drain, a bleed, and the halves test set up
+
+Each night is stated with its weather and heating hours first (expected loss 0.003 + 0.0072 bar per underfloor pump hour).
+
+| Night to 03:45 | Outside mean / min | Burner h | Pump h | Loss (1.2 bar basis) | Expected | Residual | Note |
+|---|---|---|---|---|---|---|---|
+| Wed 16 | 12.5 / 9.5 °C | 4.5 | 4.4 | 0.030 | 0.035 | −0.004 | caps shut, night 3 |
+| Thu 17 | 7.5 / 4.5 °C | 7.9 | 5.9 | − | − | − | void: service top-up |
+| Fri 18 | 7.0 / 3.7 °C | 8.7 | ~7.1 | − | − | − | void: bleed, gauge fit, board offline |
+
+**The manifold vents are ruled out.** The two capped nights (−0.003 and 0.030) sit on the same line as the open mild nights (0.047 and 0.013 at the same pump hours), so capping made no measurable difference. On reopening (16 Dec, pump off) neither vent hissed or gave water, and kitchen roll under both stayed dry through 163 min of underfloor pumping. A weep below ~0.02 bar/night would still be inside the scatter, so this is "no measurable effect", not "proven dry for ever". The caps stay open (their normal state).
+
+**Annual service, 16 Dec.** The plumber isolated the boiler only (the rest of the system stayed full), drained it 14:45-16:05 and refilled; reopening topped the whole system up from 0.92 to 1.33 bar cold. With the boiler empty the pressure transducer read 0.024-0.037 bar: a **zero offset of about +0.03 bar**. Leak figures are differences, so they are unaffected; absolute readings are about 0.03 high. After the refill the pressure fell ~0.2 bar over the first evening while the system circulated (air from the drained boiler leaving through the vents, plus the pump-on offset at the first reading), then held flat from midnight (1.091 → 1.086 in 4 h, pumps off).
+
+**Radiator bleed, 17 Dec.** Air came only from the always-open towel rail (the stand-in bypass, which sees flow on every burn) and the top-floor guest towel rail (the highest point, rarely flowing); every other radiator and the underfloor pump gave water at once. The bleed plus fitting the flow-bar gauge cost about 0.19 bar (1.015 at 14:00 to 0.798 at 03:45, less ~0.03 of normal loss). Bleeding was done between heating cycles with the water still hot, so the individual drops can't be separated from cooling.
+
+**A second transducer on the flow bar** (17 Dec, on the flow-bar drain cock, same gauge box as the return bar). Flow bar minus return bar is the pump's push across the loops: a flow and resistance indicator, not a leak locator (both bars read the same with the pump off). Fitted before an open-air zero, so it will be zeroed against the return bar with the pump off.
+
+**Gauge box layout.** Each of the four 221-series clamps sits in a row so every part only bridges neighbouring clamps: raw signal | divided signal | ground | 5 V, with the 10k across the first pair, the 20k across the next, and the 10 µF and 100 nF across ground and 5 V. No component leg crosses another clamp.
+
+**A backup for pump hours.** The leak model needs underfloor pump hours from the understairs board, which was offline for part of 17 Dec. Tested over eight days: the HCC80R's own output demands and the Evohome zone demands over-read by 1-9 h a day (the HCC80R reports demand during its own off-time, and the pump only runs while an output is actually on). The underfloor relay under-reads every day by 0.9-2.9 h; **relay hours + 1.8 h** matches with a spread of ~0.55 h, about ±0.004 bar. That is the backup when the board is offline.
+
+**Next: the loops in halves, A-B-B-A.** Half A = Dining + Family, half B = Kitchen + Lounge + Hall, one half held at a permanent 12 °C override per night (actuators shut at the return end, loops cold, no flow), switched at the same evening time each day. The order A, B, B, A cancels the slow pressure fall over the four nights. Because the comparison is A nights against B nights, a small post-service shift in the overall rate cancels too.
+
+**Lessons.**
+- A service drain lands inside a measurement night: ask for the times, and treat that night as void.
+- Bleed with the heating off for 30 min, not between cycles, or the drops can't be measured.
+- Test a stand-in input against the real one over a week before trusting it.
+
+**Gauge box layout (recorded 17 Dec).** Each pressure-transducer junction box uses one row of Wago clamps in the order **raw signal | divided signal | GND | 5 V**. The 10k resistor bridges raw to divided, the 20k bridges divided to GND, and the 10 µF + 100 nF capacitors bridge GND to 5 V, so every part spans only neighbouring clamps and nothing reaches across another Wago. The control-room boxes and the two understairs boxes (return bar, flow bar) are built the same way.
+
