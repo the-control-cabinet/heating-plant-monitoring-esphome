@@ -163,6 +163,10 @@ Energy view of the same changes: [doc 20](20-gas-use-vs-weather-and-condensing.m
 
 **Flue gas.** Ratio 0.0009 (limit 0.004), CO 75 ppm, CO₂ 8.4 %, excess air 41 %. The manual's figures for the 30 kW model are CO₂ 9.3 % at maximum and 8.8 % at minimum, ±0.7. The reading was taken about 10 minutes into a 46-minute firing with radiators, underfloor and both cylinders calling (not in service mode); the fan current (median 0.49 A, peak 0.59 A against a normal 0.47 A) says the boiler was probably modulating high, so the CO₂ is probably just under the 8.6 % lower limit for maximum rate. Combustion is clean. To repeat on the return visit at SH and SL after 5 minutes of steady firing.
 
+![Flue gas analyser reading at the 16 Dec service](images/flue-gas-analyser-service-2026-12-16.jpg)
+*The analyser at the service: ratio 0.0009, CO 75 ppm, CO₂ 8.4 %, excess air 41 %, taken while the boiler was firing for a radiator call (not in service mode).*
+
+
 **Noted for the next service:** the flue isn't properly vertical and there is staining on the pipe inside the boiler leading to the flue.
 
 **First nights after.** Fewer burns on a colder night (8 against 14-20) and a higher condensing share (75 % against 64-66 %), but one night and colder weather can do that on their own; the comparison is scheduled for 23 Dec, with hot water reheats first (they aren't touched by the underfloor test or the radiator balancing).

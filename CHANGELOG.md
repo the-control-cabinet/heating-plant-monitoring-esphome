@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.30.1] - 2026-12-18 (batch 41b)
+- Photos: control room after the trunking (doc 05) and the flue gas analyser at the service (doc 16); EXIF/GPS stripped.
+
 ## [0.30.0] - 2026-12-18 (batch 41)
 - Gauge box clamp order recorded (doc 04, understairs YAML comment). `heating_plant_alerts.yaml`: short-cycling alert names a **phantom call (F23)** when the underfloor is calling with its pump off; manifold temperatures to 1 dp; the boiler cold point ignores readings below 0.3 bar (a boiler drained for a service no longer fires "pressure falling").
 - `cylinder_inlet_floor_trend.yaml`: a night only counts if the inlet is back within 0.5 bar of expected at 05:00 (a held-up night no longer fires the drift alert).

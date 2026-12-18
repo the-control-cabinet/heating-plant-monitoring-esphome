@@ -207,6 +207,10 @@ The peak sensors stay in for now: they turned out to matter for something else (
 
 **Hardware, 1 Dec:**
 - Both hot water sensor transmitters are now on pattress boxes with trunking, probe leads extended (thermistor, so polarity doesn't matter) ([photo](images/hot-water-sensor-transmitters-mounted-2026-12-01.jpg), [inside](images/cs92-transmitter-opened-2026-12-01.jpg)).
+
+![Control room, 14 Dec: both hot water sensor transmitters and both hot water relays on pattress boxes, joined by trunking to the heating demand monitor (opto isolator); every device labelled](images/control-room-hw-transmitters-relays-trunking-2026-12-14.jpg)
+*Control room after the trunking (14 Dec): hot water transmitters (top), hot water relays and the opto board (below), flow pipes labelled.*
+
 - The three pressure-sensor junction boxes are closed, wall-mounted and labelled ([boiler](images/gauge-box-boiler-2026-12-01.jpg), [left](images/gauge-box-inlet-left-2026-12-01.jpg), [right](images/gauge-box-inlet-right-2026-12-01.jpg)).
 
 **Contact check after reseating the boxes.** This method is now the standard check after any maintenance ([fleet standards](https://github.com/the-control-cabinet/esphome-fleet-standards)). It measures the variance between successive pin-voltage readings:
